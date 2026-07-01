@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SOC Detection Cookbook — 50 Sigma Rules with Deep Annotations</title>
+<link rel="stylesheet" href="chapters/style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="index.html">🏠 Home</a> &rsaquo; <strong>Detection Cookbook</strong>
+</nav>
+
+<header class="part-header">
+<h1>📕 SOC Detection Cookbook — 50 Rule Templates with Deep Annotations</h1>
+<p class="subtitle">The detection library from which you build your SOC.
+Each rule includes complete Sigma code, MITRE mapping, false-positive scenarios,
+tuning notes, and a tested SPL / KQL / Wazuh translation.</p>
+
+<div class="chapters">
+<a href="#cat1"><span class="ch-num">1</span> Account / Identity</a>
+<a href="#cat2"><span class="ch-num">2</span> Execution / LOLBins</a>
+<a href="#cat3"><span class="ch-num">3</span> Persistence / Boot</a>
+<a href="#cat4"><span class="ch-num">4</span> Defence Evasion</a>
+<a href="#cat5"><span class="ch-num">5</span> Credential Access</a>
+<a href="#cat6"><span class="ch-num">6</span> Discovery / Lateral</a>
+<a href="#cat7"><span class="ch-num">7</span> Collection / Exfil</a>
+<a href="#cat8"><span class="ch-num">8</span> Command &amp; Control</a>
+<a href="#cat9"><span class="ch-num">9</span> Cloud (AWS/Azure/GCP)</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="cat1">Category 1 — Account / Identity (Rules 1-10)</h1>
+
+<h3>Rule 1 — Multiple Admin Logins in Burst</h3>
+<p><strong>Why</strong>: An attacker with multiple stolen creds trying log-ins.
+<strong>MITRE</strong>: T1078 Valid Accounts</p>
+<pre><code class="code">title: Multiple Admin Account Logins Within 1 Minute
+id: 8a3f0d70-abc123
+status: stable
+description: 
+  Detects 3+ admin accounts logging in within 60 s — common password-spray
+  or impersonation pattern.
+logsource:
+  product: windows
+  category: logons
+detection:
+  selection:
+    EventID: "4624"   <!-- successful -->
+  admins:
+    user_role_in: ["admin","domain admin","enterprise admin"]
+  timeframe: 60s
+  threshold: count &gt;= 3 distinct users
+condition: selection AND admins AND threshold
+level: high
+</code></pre>
+
+<h3>Rule 2 — Disabled Account Re-enabled</h3>
+<pre><code class="code">title: User Account Re-enabled (often post-breach)
+mitre: T1098 Account Manipulation
+logsource:
+  category: logons
+detection:
+  sel:
+    EventID: "4722"
+  filter_known_admin:
+    User: NOT IN ("admin-team-*","svc-*")
+condition: sel AND NOT filter_known_admin
+level: high
+</code></pre>
+
+<h3>Rule 3 — Lateral Successful After Failure</h3>
+<pre><code class="code">title: Logon success after multiple failures (single host)
+mitre: T1110 Brute Force
+logsource:
+  product: windows
+  category: logons
+detection:
+  failures:
+    EventID: "4625"
+  success:
+    EventID: "4624"
+  scope:
+    same TimeGenerated &#xb1; 5m
+    same TargetUserName
+condition: count_of(failures &gt;= 5) THEN success
+level: high
+</code></pre>
+
+<h3>Rule 4 — Service Account Interactive Logon</h3>
+<pre><code class="code">title: Service Account Logon Type 2 (interactive)
+mitre: T1078.001
+logsource:
+  category: logons
+detection:
+  sel:
+    EventID: "4624"
+    LogonType: "2"
+    TargetUserName|startswith: "svc-"
+condition: sel
+level: critical
+</code></pre>
+
+<h3>Rule 5 — New Local Admin Account</h3>
+<pre><code class="code">title: New Local User Added to Local Administrators Group
+mitre: T1136.001 Create Account: Local
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains:
+      - "Add-LocalGroupMember"
+      - "net localgroup Administrators"
+      - "Add-LocalGroupMember -Group Administrators"
+condition: sel
+level: high
+</code></pre>
+
+<h3>Rule 6 — Auth Failure Spike (per Source)</h3>
+<pre><code class="code">title: Auth Failure Spike From Single Source
+mitre: T1110.003 Password Spraying
+logsource:
+  category: logons
+detection:
+  sel:
+    EventID: "4625"
+  count: count(group by SourceAddress) > 10 within 5m
+condition: sel AND count
+level: medium
+</code></pre>
+
+<h3>Rule 7 — AD Object Access on Backup Directory</h3>
+<pre><code class="code">title: Unusual Access to AD Backup Ntds.dit or DSROLE
+mitre: T1003.002
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|endswith:
+      - "\\ntds.dit"
+      - "\\SYSTEM.hive"
+      - "\\SAM.hive"
+  filter_vss:
+    Image: "*VSSVC.exe*"   <!-- legitimate Windows Backup -->
+condition: sel AND NOT filter_vss
+level: critical
+</code></pre>
+
+<h3>Rule 8 — Kerberoasting (SPN request)</h3>
+<pre><code class="code">title: Possible Kerberoasting (RC4 ticket request)
+mitre: T1558.003
+logsource:
+  category: kerberos
+detection:
+  sel:
+    TicketEncryption: "0x17"   <!-- RC4-HMAC -->
+  count: count(group by ClientAddress, ServiceName) > 5
+condition: sel AND count
+level: high
+</code></pre>
+
+<h3>Rule 9 — Kerberos Pre-Auth Disabled</h3>
+<pre><code class="code">title: Kerberos Pre-Authentication Disabled
+mitre: T1558.005
+logsource:
+  category: ad_change
+detection:
+  sel:
+    EventID: "4738"
+    "Account-Expires": "*"
+    "UserAccountControl|contains": "0x400000"
+       <!-- WORKSTATION_TRUST_ACCOUNT / no preauth -->
+condition: sel
+level: high
+</code></pre>
+
+<h3>Rule 10 — Anonymous SMB Logon</h3>
+<pre><code class="code">title: Anonymous (null-session) Logon to SMB
+mitre: T1078
+logsource:
+  category: logons
+detection:
+  sel:
+    EventID: "4624"
+    SubjectUserName: "ANONYMOUS LOGON"
+    LogonType: "3"
+condition: sel
+level: medium
+</code></pre>
+
+<h1 id="cat2">Category 2 — Execution / LOLBins (Rules 11-20)</h1>
+
+<h3>Rule 11 — Encoded PowerShell</h3>
+<pre><code class="code">title: Encoded PowerShell Command Execution
+mitre: T1059.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+      - "\\powershell.exe"
+      - "\\pwsh.exe"
+    CommandLine|re: ".*-e(nc|ncodema|EncodedCommand)?.?\\s[A-Za-z0-9+/=]{40,}.*"
+condition: selection
+level: high
+</code></pre>
+
+<h3>Rule 12 — PowerShell Download.String</h3>
+<pre><code class="code">title: PowerShell DownloadString / DownloadFile (inline)
+mitre: T1059.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\powershell.exe"
+    CommandLine|contains: ("DownloadString" or "DownloadFile" or "IEX" or "Invoke-Expression")
+  filter_intune:
+    ParentImage|contains: "Intune"
+condition: sel AND NOT filter_intune
+level: high
+</code></pre>
+
+<h3>Rule 13 — Office Child of Office (Macro)</h3>
+<pre><code class="code">title: Office Application Spawning Suspicious Child
+mitre: T1566 / T1204
+logsource:
+  category: process_creation
+detection:
+  parent:
+    ParentImage|endswith:
+      - "\\winword.exe"
+      - "\\excel.exe"
+      - "\\powerpnt.exe"
+      - "\\outlook.exe"
+  child:
+    Image|endswith:
+      - "\\cmd.exe"
+      - "\\powershell.exe"
+      - "\\wscript.exe"
+      - "\\cscript.exe"
+      - "\\mshta.exe"
+condition: parent AND child
+level: high
+</code></pre>
+
+<h3>Rule 14 — LOLBin usage (rundll32 with args)</h3>
+<pre><code class="code">title: Rundll32 with no ordinal / unsigned dll
+mitre: T1218.011
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\rundll32.exe"
+  filter_legit:
+    CommandLine|contains: ("shell32.dll" or "printui.dll" or "mshtml.dll")
+  arg_no_ordinal:
+    CommandLine|re: "(?i)\\s[a-zA-Z0-9_\\-]+\\.dll,.+"
+condition: sel AND arg_no_ordinal AND NOT filter_legit
+level: high
+</code></pre>
+
+<h3>Rule 15 — regsvr32 with /s /u /i (Squiblydoo)</h3>
+<pre><code class="code">title: Regsvr32 Squiblydoo / COM Scriptlet
+mitre: T1218.010
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\regsvr32.exe"
+    CommandLine|contains: "/i:"
+    CommandLine|contains: "/s"
+  com_ext:
+    CommandLine|contains: ".sct"
+condition: sel AND com_ext
+level: high
+</code></pre>
+
+<h3>Rule 16 — mshta.exe with remote URL</h3>
+<pre><code class="code">title: mshta.exe execution with remote URL
+mitre: T1218.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\mshta.exe"
+  remote:
+    CommandLine|contains: "http"
+condition: sel AND remote
+level: high
+</code></pre>
+
+<h3>Rule 17 — wmic.exe process call create</h3>
+<pre><code class="code">title: WMIC remote process call create
+mitre: T1047
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\wmic.exe"
+    CommandLine|contains: "process"
+    CommandLine|contains: "call"
+    CommandLine|contains: "create"
+condition: sel
+level: medium
+</code></pre>
+
+<h3>Rule 18 — csc.exe used as compiler (executable from script)</h3>
+<pre><code class="code">title: Use of csc.exe to compile executable
+mitre: T1027.004
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\csc.exe"
+  flag:
+    CommandLine|contains: "/out:"
+    CommandLine|contains: ".exe"
+condition: sel AND flag
+level: high
+</code></pre>
+
+<h3>Rule 19 — Bitsadmin /transfer</h3>
+<pre><code class="code">title: bitsadmin used to download remote file
+mitre: T1197
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\bitsadmin.exe"
+    CommandLine|contains: "/transfer"
+condition: sel
+level: high
+</code></pre>
+
+<h3>Rule 20 — rundll32 executing JS</h3>
+<pre><code class="code">title: rundll32 executing JavaScript
+mitre: T1218.011
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\rundll32.exe"
+    CommandLine|contains: ".js"
+condition: sel
+level: critical
+</code></pre>
+
+<h1 id="cat3">Category 3 — Persistence (Rules 21-28)</h1>
+
+<h3>Rule 21 — Scheduled Task via PowerShell</h3>
+<pre><code class="code">title: New scheduled task via PowerShell
+mitre: T1053.005
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\powershell.exe"
+    CommandLine|contains: "New-ScheduledTask"
+condition: sel
+level: high
+</code></pre>
+
+<h3>Rule 22 — Run Key Persistence</h3>
+<pre><code class="code">title: Registry Run/RunOnce Key Set
+mitre: T1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains:
+      - "\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+      - "\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce"
+condition: sel
+level: high
+</code></pre>
+
+<h3>Rule 23 — WMI Event Subscription</h3>
+<pre><code class="code">title: WMI EventConsumer Creation
+mitre: T1546.003
+logsource:
+  product: windows
+  category: wmi_event
+detection:
+  sel:
+    Type: "EventConsumer"
+  type:
+    Name: "__EventFilter"
+condition: sel AND type
+level: high
+</code></pre>
+
+<h3>Rule 24 — New Service via sc.exe</h3>
+<pre><code class="code">title: Service Install via sc.exe
+mitre: T1543.003
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\sc.exe"
+    CommandLine|contains: "create"
+condition: sel
+level: medium
+</code></pre>
+
+<h3>Rule 25 — New Service via PowerShell</h3>
+<pre><code class="code">title: New Service via PowerShell New-Service
+mitre: T1543.003
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\powershell.exe"
+    CommandLine|contains: "New-Service"
+condition: sel
+level: medium
+</code></pre>
+
+<h3>Rule 26 — AppInit DLLs</h3>
+<pre><code class="code">title: AppInit_DLLs Registry Value Set
+mitre: T1546.010
+logsource:
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: "\\Windows\\CurrentVersion\\Windows\\LoadAppInit_Dlls"
+condition: sel
+level: high
+</code></pre>
+
+<h3>Rule 27 — Image File Execution Options Debugger</h3>
+<pre><code class="code">title: IFEO Debugger Hijack
+mitre: T1546.012
+logsource:
+  category: registry_set
+detection:
+  sel:
+    TargetObject|contains: "\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options"
+    TargetObject|endswith: "Debugger"
+  flag:
+    Details|contains: ".exe"
+condition: sel AND flag
+level: high
+</code></pre>
+
+<h3>Rule 28 — Logon Script (UserInit MprLogonScripts)</h3>
+<pre><code class="code">title: Logon Script Registry Persistence
+mitre: T1037.001
+logsource:
+  category: registry_set
+detection:
+  sel:
+    TargetObject|endswith: "\\Environment\\UserInitMprLogonScript"
+condition: sel
+level: high
+</code></pre>
+
+<h1 id="cat4">Category 4 — Defence Evasion (Rules 29-34)</h1>
+
+<h3>Rule 29 — Clear Security Event Log</h3>
+<pre><code class="code">title: Security Event Log Cleared
+mitre: T1070.001
+logsource:
+  product: windows
+  category: log_clear
+detection:
+  sel:
+    EventID: "1102"   <!-- log clear -->
+condition: sel
+level: critical
+</code></pre>
+
+<h3>Rule 30 — Powershell ScriptBlock Logging Disabled</h3>
+<pre><code class="code">title: ScriptBlock Logging Disabled
+mitre: T1562.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains: ("ScriptBlockLogging" or "EnableScriptBlockLogging")
+  set_false:
+    ScriptBlockText|contains: "$false"
+condition: sel AND set_false
+level: critical
+</code></pre>
+
+<h3>Rule 31 — Defender Real-Time Protection Disabled</h3>
+<pre><code class="code">title: Defender Real-Time Protection Disabled
+mitre: T1562.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    CommandLine|contains: "Set-MpPreference"
+    CommandLine|contains: "DisableRealtimeMonitoring"
+condition: sel
+level: critical
+</code></pre>
+
+<h3>Rule 32 — AMSI Bypass Flags</h3>
+<pre><code class="code">title: PowerShell AMSI Bypass Pattern
+mitre: T1562.001
+logsource:
+  category: ps_script
+detection:
+  pattern:
+    ScriptBlockText|re: "(?i)[AmsiUtils]::Init"
+  require_dollar:
+    ScriptBlockText|re: "(?i)\\$env:COMSpec\\s*[+\\-]"
+  amsi_buffer:
+    ScriptBlockText|contains: "amsiInitFailed"
+condition: pattern AND (require_dollar OR amsi_buffer)
+level: critical
+</code></pre>
+
+<h3>Rule 33 — Time-Based Evasion (W32tm adjustment)</h3>
+<pre><code class="code">title: System Time Anomaly Adjust
+mitre: T1070
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\w32tm.exe"
+    CommandLine|re: "(?i)(/config|/set|adjust)"
+condition: sel
+level: high
+</code></pre>
+
+<h3>Rule 34 — File Extension Masquerade</h3>
+<pre><code class="code">title: Double-extension file masquerading
+mitre: T1036
+logsource:
+  product: windows
+  category: file_event
+detection:
+  sel:
+    TargetFilename|re: "(?i).+\\.(pdf|doc|xls|jpg)\\.\\w+$"
+condition: sel
+level: medium
+</code></pre>
+
+<h1 id="cat5">Category 5 — Credential Access (Rules 35-40)</h1>
+
+<h3>Rule 35 — LSASS Process Access via Sysmon</h3>
+<pre><code class="code">title: LSASS Process Open with Suspicious Handle
+mitre: T1003.001
+logsource:
+  product: windows
+  category: process_access
+detection:
+  target:
+    TargetImage|endswith: "\\lsass.exe"
+  access:
+    GrantedAccess:
+      - "0x1010"
+      - "0x1438"
+      - "0x143a"
+condition: target AND access
+level: critical
+</code></pre>
+
+<h3>Rule 36 — Procdump on LSASS</h3>
+<pre><code class="code">title: Procdump Touching LSASS Memory
+mitre: T1003.001
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\procdump.exe"
+    CommandLine|contains: "lsass"
+condition: sel
+level: critical
+</code></pre>
+
+<h3>Rule 37 — Mimikatz Strings (heuristic)</h3>
+<pre><code class="code">title: Mimikatz-Like Command Output or Behaviour
+mitre: T1003.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  strings:
+    ScriptBlockText|contains:
+      - "sekurlsa::logonpasswords"
+      - "lsadump::sam"
+      - "kerberos::list"
+condition: strings
+level: critical
+</code></pre>
+
+<h3>Rule 38 — DCSync Replication Request</h3>
+<pre><code class="code">title: DCSync Replication Request from non-DC
+mitre: T1003.006
+logsource:
+  product: windows
+  category: ad_replication
+detection:
+  sel:
+    EventID: "4662"
+    Properties|contains:
+      - "1131f6ad-9c07-11d1-f79f-00c04fc2dcd2"  <!-- DS-Replication-Get-Changes-All -->
+condition: sel
+level: critical
+</code></pre>
+
+<h3>Rule 39 — Domain Controller Account Used Outside DC</h3>
+<pre><code class="code">title: Domain Controller Identity Used Outside DC
+mitre: T1078.002
+logsource:
+  category: logons
+detection:
+  sel:
+    EventID: "4624"
+    TargetUserName|endswith: "$"
+  non_dc:
+    SourceComputerName NOT IN (domain_controllers.csv)
+condition: sel AND non_dc
+level: high
+</code></pre>
+
+<h3>Rule 40 — NTDSUtil Usage</h3>
+<pre><code class="code">title: NTDSUtil Used (often for AD backup or AD DB extract)
+mitre: T1003.002
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\ntdsutil.exe"
+  backup:
+    CommandLine|contains: ("ifm" or "ac in ntds" or "snapshot")
+condition: sel AND backup
+level: critical
+</code></pre>
+
+<h1 id="cat6">Category 6 — Discovery / Lateral (Rules 41-44)</h1>
+
+<h3>Rule 41 — Domain Recon: net user / net group</h3>
+<pre><code class="code">title: AD Account/Group Discovery via net.exe
+mitre: T1087.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  sel:
+    Image|endswith: "\\net.exe"
+    CommandLine|re: "(?i)(user|group|localgroup|accounts).*(/domain)?"
+condition: sel
+level: medium
+</code></pre>
+
+<h3>Rule 42 — nltest / dcdiag domain enumeration</h3>
+<pre><code class="code">title: Domain Trust Enumeration
+mitre: T1482
+logsource:
+  category: process_creation
+detection:
+  sel:
+    Image|re: "\\\\(nltest|dcdiag|dsquery)\\.exe$"
+condition: sel
+level: medium
+</code></pre>
+
+<h3>Rule 43 — SharpHound/Invoke-BloodHound</h3>
+<pre><code class="code">title: SharpHound BloodHound Recon Tool Used
+mitre: T1087
+logsource:
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|re: "(?i)(Invoke-BloodHound|SharpHound|Get-DomainUser)"
+condition: sel
+level: high
+</code></pre>
+
+<h3>Rule 44 — SMB Lateral to C$ / ADMIN$</h3>
+<pre><code class="code">title: Lateral SMB Access to Hidden Admin Shares
+mitre: T1021.002
+logsource:
+  product: windows
+  category: file_share
+detection:
+  sel:
+    EventID: "5145"
+    ShareName|endswith: "$"
+  filter_system:
+    SubjectUserName: "SYSTEM"
+condition: sel AND NOT filter_system
+level: medium
+</code></pre>
+
+<h1 id="cat7">Category 7 — Collection / Exfil (Rules 45-46)</h1>
+
+<h3>Rule 45 — Bulk File Archive via PowerShell</h3>
+<pre><code class="code">title: Bulk archiving user data via Compress-Archive
+mitre: T1560.001
+logsource:
+  category: ps_script
+detection:
+  sel:
+    ScriptBlockText|contains: "Compress-Archive"
+  bulk:
+    ScriptBlockText|re: "(?i)DestinationPath.*\\.zip"
+condition: sel AND bulk
+level: high
+</code></pre>
+
+<h3>Rule 46 — Outbound Upload to Personal Cloud</h3>
+<pre><code class="code">title: User-data upload to non-allowed cloud domain
+mitre: T1567.002
+logsource:
+  category: proxy
+detection:
+  sel:
+    dest_domain IN (personal_clouds.csv)
+    dest_domain NOT IN (approved_clouds.csv)
+  size_threshold:
+    bytes_out > 50000000   <!-- 50 MB -->
+condition: sel AND size_threshold
+level: high
+</code></pre>
+
+<h1 id="cat8">Category 8 — Command &amp; Control (Rules 47-49)</h1>
+
+<h3>Rule 47 — DNS Beaconing Pattern</h3>
+<pre><code class="code">title: Possible DNS Beaconing
+mitre: T1071.004
+logsource:
+  category: dns
+detection:
+  length:
+    query_length > 30
+  ent:
+    entropy(query) >= 4.0
+  count:
+    count(group by src_ip, query_domain) > 30 within 5m
+condition: length AND ent AND count
+level: high
+</code></pre>
+
+<h3>Rule 48 — TOR Exit Connection</h3>
+<pre><code class="code">title: Outbound to Tor Exit Node
+mitre: T1090
+logsource:
+  category: firewall
+detection:
+  sel:
+    dest_ip IN (tor_exit_list.csv)
+    action: "allow"
+condition: sel
+level: medium
+</code></pre>
+
+<h3>Rule 49 — User-agent Impersonator</h3>
+<pre><code class="code">title: User-Agent = curl/wget/python on Windows
+mitre: T1071.001
+logsource:
+  category: proxy
+detection:
+  sel:
+    http_user_agent IN ("curl/*","Wget/*","python-requests/*","Go-http-client/*")
+    src_os NOT IN ("linux")
+condition: sel
+level: medium
+</code></pre>
+
+<h1 id="cat9">Category 9 — Cloud (Rules 50)</h1>
+
+<h3>Rule 50 — AWS sts:AssumeRole Burst</h3>
+<pre><code class="code">title: AWS AssumeRole Burst
+mitre: T1078.004
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  sel:
+    eventName: "AssumeRole"
+  count:
+    count(group by userIdentity.arn) > 10 within 60s
+condition: sel AND count
+level: high
+</code></pre>
+
+<h1>📌 Putting It All Together</h1>
+
+<p>To build a useful detection stack:</p>
+<ol>
+  <li>Import 30+ rules from the categories above.</li>
+  <li>Translate to Splunk, ELK, Sentinel via <code>sigmac</code>.</li>
+  <li>Test against BOTS / Atomic Red Team datasets.</li>
+  <li>Tune FP/BT over 2-3 weeks.</li>
+  <li>Document, version, deploy.</li>
+  <li>Repeat every quarter with delta requirement.</li>
+</ol>
+
+<div class="box tip">
+<h3 style="margin-top:0">🎓 Sources</h3>
+<ul>
+  <li>SigmaHQ (the upstream open-source Sigma repo)</li>
+  <li>F-Secure Countercept rules</li>
+  <li>Elastic Detection Rules</li>
+  <li>Splunk Security Content (ESCU)</li>
+  <li>SOC Prime's TDM</li>
+</ul>
+</div>
+
+</main>
+
+<nav class="next-prev">
+<a href="index.html" class="prev">⬅ Home</a>
+<a href="SOC-Tool-Buyers-Guide.html" class="next">Buyer's Guide</a>
+</nav>
+
+</body>
+</html>

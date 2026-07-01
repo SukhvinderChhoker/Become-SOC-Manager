@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Part 8 — Compliance, Reporting &amp; Metrics</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="../index.html">🏠 Home</a> &rsaquo; <strong>Part 8 — Compliance, Reporting &amp; Metrics</strong>
+</nav>
+
+<header class="part-header">
+<h1>Part 8 — Compliance, Reporting &amp; Metrics</h1>
+<p class="subtitle">Boards don't buy firewalls; they buy risk reduction.
+Reporting is the language the SOC uses to speak to non-security stakeholders.</p>
+
+<div class="chapters">
+<a href="#c1"><span class="ch-num">1</span> Compliance Map for SOC</a>
+<a href="#c2"><span class="ch-num">2</span> KPIs vs KRIs — What's the Difference?</a>
+<a href="#c3"><span class="ch-num">3</span> 30+ Metrics of a Modern SOC</a>
+<a href="#c4"><span class="ch-num">4</span> Daily Operations Report</a>
+<a href="#c5"><span class="ch-num">5</span> Weekly Manager Report</a>
+<a href="#c6"><span class="ch-num">6</span> Monthly Executive Deck</a>
+<a href="#c7"><span class="ch-num">7</span> Quarterly Board Report</a>
+<a href="#c8"><span class="ch-num">8</span> Annual SOC Report &amp; Roadmap</a>
+<a href="#c9"><span class="ch-num">9</span> Audit Evidence Pack</a>
+<a href="#c10"><span class="ch-num">10</span> Reporting Tooling (Dashboards)</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="c1">Chapter 1 — Compliance Map for SOC</h1>
+
+<table>
+<thead>
+<tr><th>Framework</th><th>Relevant SOC Controls</th><th>SOC Owner Tasks</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>SOC 2 (Type II)</strong></td><td>CC6.x (logical access), CC7.x (system operations)</td><td>Incident handling logs; Access reviews of SOC; Detection evidence</td></tr>
+<tr><td><strong>PCI-DSS 4.0</strong></td><td>10.5/10.6 (log review), 11 (test security), 12 (security policy)</td><td>Daily log review; Quarterly attack pen-testing; Annual training</td></tr>
+<tr><td><strong>HIPAA</strong></td><td>§164.308(a)(1)(ii)(D) Information System Activity Review</td><td>Periodic review of audit logs; Detection of unauthorised access</td></tr>
+<tr><td><strong>ISO 27001 / 27002</strong></td><td>A.12.4 (monitoring), A.16 (incident management)</td><td>Logging and monitoring metrics; Evidence of incidents</td></tr>
+<tr><td><strong>NIST CSF 2.0</strong></td><td>DE (Detect), RS (Respond), RC (Recover)</td><td>Detection-Response reporting; Test &amp; recovery evidence</td></tr>
+<tr><td><strong>NIST 800-171</strong></td><td>3.13 System &amp; Information Integrity (Monitoring)</td><td>Defense contractor environments; FCI/CUI protection</td></tr>
+<tr><td><strong>GDPR / CCPA</strong></td><td>Art. 32, Art. 33</td><td>72h breach notification process; Incident evidence</td></tr>
+<tr><td><strong>DORA (EU Finance)</strong></td><td>Art. 17, 18</td><td>Incident reporting for financial sector; ICT risk register</td></tr>
+<tr><td><strong>SAMA / NESA (KSA)</strong></td><td>Cybersecurity controls 1-5</td><td>National frameworks MENA</td></tr>
+<tr><td><strong>MAS TRM (Singapore)</strong></td><td>Cyber hygiene, Reporting incidents within 1 hour</td><td>FI verticals</td></tr>
+<tr><td><strong>NIS2</strong></td><td>Risk management, 24h early warning, 72h notification</td><td>EU operator-of-essential-services</td></tr>
+</tbody>
+</table>
+
+<div class="box warn">
+<h3 style="margin-top:0">⚠ Avoid Box-Ticking</h3>
+<p>Compliance is a <em>floor</em>, not the <em>ceiling</em>. A SOC can be SOC2
+certified and still miss real attacks. Build compliance evidence as a by-product
+of good operations — not as a substitute.</p>
+</div>
+
+<h1 id="c2">Chapter 2 — KPIs vs KRIs — What's the Difference?</h1>
+
+<p>These two terms are commonly confused. Clarify:</p>
+
+<table>
+<thead>
+<tr><th></th><th>KPI (Key Performance Indicator)</th><th>KRI (Key Risk Indicator)</th></tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Direction</strong></td>
+  <td>How well the SOC performs operationally (efficiency)</td>
+  <td>How vulnerable the business is to attack (exposure)</td>
+</tr>
+<tr>
+  <td><strong>Audience</strong></td>
+  <td>SOC manager, internal</td>
+  <td>CISO, exec, board — relays risk posture</td>
+</tr>
+<tr>
+  <td><strong>Examples</strong></td>
+  <td>MTTD, MTTR, FP% rate, alerts/analyst</td>
+  <td>External attack surface risk score, MFA coverage %, unpatched critical hosts, cred-exposure rate</td>
+</tr>
+<tr>
+  <td><strong>Time horizon</strong></td>
+  <td>Operational, real-time to monthly</td>
+  <td>Risk-of-now; weekly to quarterly</td>
+</tr>
+</tbody>
+</table>
+
+<div class="scenario">
+<h3>🧠 Real Conversation</h3>
+<p>CISO: "What should I tell the board about our cyber risk?"<br>
+SOC Manager: "Reduce to four KRIs:<br>
+&bull; <strong>Credential exposure</strong>: 1.4% of corp users have passwords in recent breaches.<br>
+&bull; <strong>Eternal-blue-style exposure</strong>: 0 hosts in prod, 3 in dev (patching in flight).<br>
+&bull; <strong>Detection coverage</strong>: 78% of MITRE techniques with detection.<br>
+&bull; <strong>Ransomware recovery readiness</strong>: 92% coverage of restored services in &lt; 24 h last drill.</p>
+</div>
+
+<h1 id="c3">Chapter 3 — 30+ Metrics of a Modern SOC</h1>
+
+<h3>SOC Performance KPIs</h3>
+<table>
+<thead>
+<tr><th>Metric</th><th>Formula</th><th>Benchmark</th></tr>
+</thead>
+<tbody>
+<tr><td>MTTD</td><td>Mean(Detect_Time − Compromise_Time)</td><td>&lt; 24 h</td></tr>
+<tr><td>MTTR</td><td>Mean(Closed_Time − Detect_Time)</td><td>&lt; 6 h</td></tr>
+<tr><td>MTTC</td><td>Mean(Contained_Time − Detect_Time)</td><td>&lt; 1 h for ransomware-class</td></tr>
+<tr><td>TP rate</td><td>TP / Total Alerts</td><td>10-30%</td></tr>
+<tr><td>FP rate</td><td>FP / Total Alerts</td><td>&lt; 5%</td></tr>
+<tr><td>Alert-to-analyst ratio</td><td>Alerts / 8-hour-shift per FTE</td><td>180-300</td></tr>
+<tr><td>SLA hit rate</td><td>Closed in SLA / Total Closed</td><td>&gt; 95%</td></tr>
+<tr><td>Backlog age</td><td>Hours since oldest open</td><td>&lt; 48 h for medium severity</td></tr>
+<tr><td>Nor-rule-cuts fired</td><td>Number of distinct detection rules firing per day</td><td>50-200 active/total</td></tr>
+<tr><td>Detection coverage</td><td>MITRE techniques with detection / total</td><td>&gt; 80%</td></tr>
+</tbody>
+</table>
+
+<h3>SOC Operational KPIs</h3>
+<table>
+<thead>
+<tr><th>Metric</th><th>Formula</th></tr>
+<tbody>
+<tr><td>SOC analyst utilisation</td><td>Hours_on_tickets / Scheduled_hours</td></tr>
+<tr><td>Tool uptime</td><td>Hours_available / Hours_in_month</td></tr>
+<tr><td>Mean alert volume per day</td><td>sum(Fired alerts) / days</td></tr>
+<tr><td>Auto-handled alerts</td><td>Auto-closed / Total alerts</td></tr>
+<tr><td>Hunt operational frequency</td><td>Hunts run per quarter</td></tr>
+<tr><td>Tabletops / drills</td><td>Number ran this year</td></tr>
+<tr><td>Pen-test detection rate</td><td>TTPs detected / TTP set run</td></tr>
+</tbody>
+</table>
+
+<h3>KRIs (for Board)</h3>
+<table>
+<thead>
+<tr><th>Risk Indicator</th><th>Risk Lens</th></tr>
+<tbody>
+<tr><td>% endpoints patched within 7 days</td><td>Ransomware blast radius</td></tr>
+<tr><td>% MFA-enabled users / privileged users</td><td>Account takeover</td></tr>
+<tr><td>Backup recovery tested in last 90 days</td><td>Recoverability</td></tr>
+<tr><td>Shadow IT exposed endpoints count</td><td>External attack surface</td></tr>
+<tr><td>% privileged identities using PAW</td><td>Insider / supply-chain risk</td></tr>
+<tr><td>% internet exposure of admin ports</td><td>Compromise entry</td></tr>
+<tr><td>% of all IAM users stale &gt; 90 days</td><td>Account compromise</td></tr>
+<tr><td>Credentials in breaches (HIBP/name-matching)</td><td>Password reuse</td></tr>
+</tbody>
+</table>
+
+<h1 id="c4">Chapter 4 — Daily Operations Report</h1>
+
+<h3>Format</h3>
+<p>Posted every morning. Three short sections, ≤ 1 page:</p>
+
+<ol>
+  <li><strong>Health</strong>: SIEM, EDR, SOAR, email security, identity — all green/red.</li>
+  <li><strong>Incidents</strong>: SEV-1/2 closed/opened yesterday + backlog.</li>
+  <li><strong>One Metric Spotlight</strong>: alternating between MTTD/MTTR/FP%/Coverage, with trend.</li>
+</ol>
+
+<h3>Sample</h3>
+<pre><code class="code">SOC OPS — 2024-09-13 08:30 UTC
+
+HEALTH
+  SIEM        [ GREEN ]   Ingest 132 GB/d, lag 12 s, EPS 9.6K
+  EDR         [ GREEN ]   Coverage 99.1% (target 99%)
+  SOAR        [ GREEN ]   5 playbooks running
+  EmailSec    [ GREEN ]   Sandboxing SLA 99.3%
+  Identity    [ GREEN ]   MFA-enforced 100% privileged
+
+INCIDENTS YESTERDAY
+  SEV-1: 0
+  SEV-2: 1 (closed: phishing page impersonating HR portal, 4 clks from same BU, accounts rotated)
+  SEV-3: 14 (closed 12, backlog 17)
+
+SPOTLIGHT
+  MTTR this week (rolling 7-day): 1h 14m, ↓ 9% from last week
+  Rolling 30-day: 1h 26m
+  Target: &lt; 1h
+</code></pre>
+
+<h1 id="c5">Chapter 5 — Weekly Manager Report</h1>
+
+<h3>Weekly Layout — 4 slides</h3>
+<ol>
+  <li><strong>Operational metrics</strong> (chart trend).</li>
+  <li><strong>Open incidents</strong> (heatmap by severity).</li>
+  <li><strong>Detection backlog</strong> (new rules vs. retired).</li>
+  <li><strong>One "lesson of the week"</strong> — short narrative from IR case.</li>
+</ol>
+
+<h3>Slide 1 — Metrics Trend</h3>
+
+<div class="diagram">
+   MTTD      MTTR      FP%       Detection Coverage
+    36h ↑     1h 25 ↓   4.6%      74 % (target 80)
+                                                  
+                                       ▓▓▓▓▓▓▓
+                                       ▓▓▓▓▓▓▓
+                                       ▓▓▓▓▓▓▓  
+        ░                              ▓▓▓▓▓▓▓
+        ░  ░   ░                   ▓▓▓▓▓▓▓▓
+   ░  ░  ░  ░   ░   ░   ░  ░   ░ ▓▓▓▓▓▓▓▓▓▓
+target line ──────────────────── TARGET: 24h
+
+Trend: MTTD slipping; investigate top-of-day cluster
+</div>
+
+<h3>Slide 2 — Open Incidents by Severity &amp; BU</h3>
+
+<table>
+<thead>
+<tr><th>Business Unit</th><th>Open SEV-1</th><th>SEV-2</th><th>SEV-3</th></tr>
+</thead>
+<tbody>
+<tr><td>Finance</td><td>0</td><td>2</td><td>8</td></tr>
+<tr><td>Engineering</td><td>0</td><td>1</td><td>3</td></tr>
+<tr><td>Sales</td><td>0</td><td>0</td><td>5</td></tr>
+<tr><td>Marketing</td><td>0</td><td>0</td><td>1</td></tr>
+</tbody>
+</table>
+
+<h1 id="c6">Chapter 6 — Monthly Executive Deck</h1>
+
+<h3>7-Slide Template</h3>
+<ol>
+  <li><strong>Headlines</strong> — what matters, this month (3-5 bullets).</li>
+  <li><strong>Major Incidents</strong> — top 3 SEV cases, business impact.</li>
+  <li><strong>Operational metrics</strong> MTTD/MTTR/FP%/Coverage trend.</li>
+  <li><strong>Risk posture (KRIs)</strong>: 5 KRIs up/down.</li>
+  <li><strong>Threat landscape</strong>: sector-specific trends.</li>
+  <li><strong>Investments</strong>: tools, headcount, training.</li>
+  <li><strong>Roadmap next quarter</strong>: 3-5 bets.</li>
+</ol>
+
+<div class="scenario">
+<h3>🧠 Real Slide (CISO-friendly)</h3>
+<p>"This month, our SOC detected 1 SEV-2 incident: phishing campaign targeting
+finance. Mean Time to Detect: 14 minutes. Containment: 22 minutes. No customer
+data impacted. We reduced MTTR from 1 h 25 m to 1h 14m by deploying automated
+credential revocation. Two new detection rules mapped to MITRE T1059 + T1558.
+Two outstanding open items: 1) MFA coverage for contractors (currently 73%);
+2) quarterly purple-team exercise schedule.</p>
+</div>
+
+<h1 id="c7">Chapter 7 — Quarterly Board Report</h1>
+
+<h3>Template Outline</h3>
+<ol>
+  <li><strong>Title</strong>: "Office of the CISO — Quarterly Cyber Brief".</li>
+  <li><strong>Cyber risk dashboard</strong>: KRIs single-page.</li>
+  <li><strong>Big bets</strong>: what we did this quarter (3-4 investments).</li>
+  <li><strong>Industry context</strong>: 1-page sector threats.</li>
+  <li><strong>Forward-looking</strong>: 3-5 risks for next quarter.</li>
+  <li><strong>Asks</strong>: headcount / budget requests.</li>
+  <li><strong>Glossary</strong>: jargon (one-pager).</li>
+</ol>
+
+<h3>Mature Board Disclosures — What to ALWAYS include</h3>
+<ul>
+  <li>Confirmed incidents where there was material customer impact.</li>
+  <li>Material findings from independent pentest.</li>
+  <li>Compliance gaps (with target dates).</li>
+  <li>Material risk register updates.</li>
+</ul>
+
+<h1 id="c8">Chapter 8 — Annual SOC Report &amp; Roadmap</h1>
+
+<h3>Annual Highlights (one year worth)</h3>
+<ol>
+  <li>Year-over-year MTTD/MTTR trend. Goal: halve each year.</li>
+  <li>Detection coverage % YoY.</li>
+  <li>Headcount growth.</li>
+  <li>Tool consolidation/upgrade events.</li>
+  <li>Industry recognitions, awards, ISO/SOC 2 progression.</li>
+  <li>Major incidents handled.</li>
+  <li>Cost per incident: trend.</li>
+</ol>
+
+<h3>3-Year Roadmap Outline</h3>
+<ul>
+  <li><strong>Year 1</strong>: 24×7 coverage; MTTD &lt; 6 h; detection coverage 60%.</li>
+  <li><strong>Year 2</strong>: SOAR 50%; coverage 75%; threat intel in TIP; SOC-CMM L3.</li>
+  <li><strong>Year 3</strong>: proactive purple-team; coverage 90%; UEBA &amp; ML; SOC-CMM L4.</li>
+</ul>
+
+<h1 id="c9">Chapter 9 — Audit Evidence Pack</h1>
+
+<h3>What Auditors Always Ask</h3>
+<ol>
+  <li>Sample SIEM alert → triage → ticket → closure.</li>
+  <li>Evidence of maintenance of detection rules.</li>
+  <li>Last year's IRP review and signoff.</li>
+  <li>Random sampling of failed login alerts.</li>
+  <li>Tabletop exercise attendance list.</li>
+  <li>Health checks evidence (SIEM logs, EDR coverage).</li>
+</ol>
+
+<h3>Sample Evidence Folder Structure</h3>
+<pre><code class="cmd">/soc-evidence/2024-Q3/
+   ├── daily-zip-monitor-2024-09.log
+   ├── weekly-tuning-2024-w35.md
+   ├── siem-availability-2024-09.csv
+   ├── tabletop-2024-08-15-minutes.md
+   ├── incident-INC-2093-closed.pdf
+   ├── detection-rules-active.csv
+   └── attestation-soc-mgr.pdf
+</code></pre>
+
+<h1 id="c8x">Chapter 8.A — Per-Framework Notification Timers</h1>
+<p>Quick reference for reporting windows, the SOC must know its compliance timers cold.</p>
+<table class="matrix">
+<thead><tr><th>Framework</th><th>Initial Notice</th><th>Full Notification</th><th>Final Report</th></tr></thead>
+<tbody>
+<tr><td>GDPR (EU)</td><td>72h</td><td>72h</td><td>Ongoing</td></tr>
+<tr><td>DORA (EU financial)</td><td>4h initial, 72h interim</td><td>1 month final</td><td>Ongoing</td></tr>
+<tr><td>NIS2 (EU)</td><td>24h early warning</td><td>72h notification</td><td>1 month</td></tr>
+<tr><td>CIRCIA (US proposed)</td><td>72h</td><td>Supp reports</td><td>Ongoing</td></tr>
+<tr><td>HIPAA (US)</td><td>60 days (breach &gt;500)</td><td>Media notice if &gt;500</td><td>Annual report</td></tr>
+<tr><td>PCI DSS</td><td>Immediate</td><td>Forensics report</td><td>Brand &amp; bank file</td></tr>
+<tr><td>MAS (Singapore)</td><td>1h</td><td>14 days</td><td>Ongoing</td></tr>
+<tr><td>SAMA (Saudi)</td><td>Same day</td><td>5 days</td><td>Ongoing</td></tr>
+<tr><td>NESA (UAE)</td><td>48h</td><td>7 days</td><td>30 days</td></tr>
+<tr><td>PDPA (Thailand)</td><td>72h</td><td>30 days</td><td>Ongoing</td></tr>
+</tbody>
+</table>
+
+<h1 id="c10">Chapter 10 — Reporting Tooling (Dashboards)</h1>
+
+<h3>Splunk Dashboards for SOC</h3>
+<ul>
+  <li><strong>Operational</strong> — alert volume, SLA hit, MTTD/MTTR.</li>
+  <li><strong>Detection Coverage</strong> — per-MITRE-technique.</li>
+  <li><strong>Tool Health</strong> — SIEM/EDR/SOAR uptime.</li>
+  <li><strong>Investigative</strong> — IOC hits, top talkers.</li>
+  <li><strong>Audit</strong> — RT tickets closed, burn-out signals.</li>
+</ul>
+
+<h3>Sample Splunk Dashboard XML (sketch)</h3>
+<pre><code class="xml">&lt;dashboard&gt;
+  &lt;label&gt;SOC Ops - Today&lt;/label&gt;
+  &lt;row&gt;
+    &lt;panel&gt;
+      &lt;title&gt;Alerts per hour (last 24h)&lt;/title&gt;
+      &lt;search&gt;
+        | tstats count from datamodel=Alert by _time span=1h
+        | timechart span=1h count
+      &lt;/search&gt;
+    &lt;/panel&gt;
+    &lt;panel&gt;
+      &lt;title&gt;Open SEV-1/2&lt;/title&gt;
+      &lt;search&gt;index=tickets severity IN ("SEV-1","SEV-2") status=open | table _time, id, summary&lt;/search&gt;
+    &lt;/panel&gt;
+  &lt;/row&gt;
+  &lt;row&gt;
+    &lt;panel&gt;
+      &lt;title&gt;Tool Health&lt;/title&gt;
+      &lt;search&gt;
+        | inputlookup tool_health_lookup 
+        | eval status_icon=if(status="green","OK","ALERT")
+        | table tool, status_icon
+      &lt;/search&gt;
+    &lt;/panel&gt;
+  &lt;/row&gt;
+&lt;/dashboard&gt;
+</code></pre>
+
+<h3>Sample ELK / Kibana Lens</h3>
+<ul>
+  <li>Lens: bar chart of alerts by severity.</li>
+  <li>Lens: time-series of MTTD.</li>
+  <li>Data table: 20 latest high-severity events.</li>
+</ul>
+
+<h1>Comms Templates &amp; Library</h1>
+
+<p>Pre-stage the following in the SOC toolbox:</p>
+
+<ul>
+  <li>Internal-only "we are aware of an event" statement.</li>
+  <li>Customer "we are investigating" update.</li>
+  <li>Regulator notification (per-framework boilerplate).</li>
+  <li>Status page incident note.</li>
+  <li>Law enforcement first-touch message (FBI / NCA / equivalents).</li>
+  <li>Cyber insurance carrier claim form.</li>
+  <li>PR-friendly executive press note.</li>
+</ul>
+
+<h1>Sample Audit Pack Folder Structure</h1>
+
+<pre><code class="cmd">/soc-evidence/2024-Q3/
+   ├── daily-zip-monitor-2024-09.log
+   ├── weekly-tuning-2024-w35.md
+   ├── siem-availability-2024-09.csv
+   ├── tabletop-2024-08-15-minutes.md
+   ├── incident-INC-2093-closed.pdf
+   ├── detection-rules-active.csv
+   └── attestation-soc-mgr.pdf
+</code></pre>
+
+<h1>The Auditor's "Tick-Box" Mindset</h1>
+
+<p>Auditors test for control existence, not control effectiveness. A SOC can pass every audit and still miss the actual breach. Counter with:</p>
+
+<ul>
+  <li>Show evidence of detection rule quality, not just list of files.</li>
+  <li>Show false-positive tuning trends and the reason why each tuning is acceptable.</li>
+  <li>Show after-action reports and root cause analysis.</li>
+  <li>Show actual tabletop outcomes — not "Drill performed" stubs.</li>
+</ul>
+
+<h1>📌 Recap</h1>
+<ul class="checklist">
+  <li>Compliance provides the floor — build operational excellence first.</li>
+  <li>KPIs = SOC performance; KRIs = business risk.</li>
+  <li>Daily/weekly/monthly/quarterly/annual reports each serve a different audience.</li>
+  <li>Maintain a pre-built evidence library for audits.</li>
+  <li>Tools → dashboards → exec reports → board reports.</li>
+</ul>
+
+<p>Next → <a href="part9-team.html">Part 9 — Team Building &amp; Retention</a>.</p>
+
+</main>
+
+<nav class="next-prev">
+<a href="part7-operations.html" class="prev">⬅ Part 7</a>
+<a href="part9-team.html" class="next">Part 9 — Team Building</a>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Part 5 — Incident Response &amp; Playbooks</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="../index.html">🏠 Home</a> &rsaquo; <strong>Part 5 — Incident Response &amp; Playbooks</strong>
+</nav>
+
+<header class="part-header">
+<h1>Part 5 — Incident Response &amp; Playbooks</h1>
+<p class="subtitle">When an alert becomes an incident, the playbook decides
+whether you survive. This part covers the IR process, classification matrix,
+communication, and 10 ready-to-go playbooks.</p>
+
+<div class="chapters">
+<a href="#c1"><span class="ch-num">1</span> IR Lifecycle (NIST SP 800-61)</a>
+<a href="#c2"><span class="ch-num">2</span> Incident Classification Schema</a>
+<a href="#c3"><span class="ch-num">3</span> Roles During an Incident</a>
+<a href="#c4"><span class="ch-num">4</span> War Room &amp; Communications</a>
+<a href="#c5"><span class="ch-num">5</span> Playbook 1 — Phishing</a>
+<a href="#c6"><span class="ch-num">6</span> Playbook 2 — Ransomware</a>
+<a href="#c7"><span class="ch-num">7</span> Playbook 3 — BEC (Wire Fraud)</a>
+<a href="#c8"><span class="ch-num">8</span> Playbook 4 — Insider Data Loss</a>
+<a href="#c9"><span class="ch-num">9</span> Playbook 5 — Web App Defacement</a>
+<a href="#c10"><span class="ch-num">10</span> Playbook 6 — Active Directory Compromise</a>
+<a href="#c11"><span class="ch-num">11</span> Playbook 7 — Data Exfiltration to Cloud</a>
+<a href="#c12"><span class="ch-num">12</span> Playbook 8 — DDoS / Availability</a>
+<a href="#c13"><span class="ch-num">13</span> Playbook 9 — Supply-Chain / 3rd-Party</a>
+<a href="#c14"><span class="ch-num">14</span> Playbook 10 — Zero-Day Disclosure</a>
+<a href="#c15"><span class="ch-num">15</span> Post-Incident &amp; Lesson Learnt</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="c1">Chapter 1 — IR Lifecycle (NIST SP 800-61)</h1>
+
+<p>NIST's IR guide breaks incident handling into four primary phases.
+Most teams institutionalise seven:</p>
+
+<div class="diagram">
+  ┌────────────────────────────────────────────────────────────┐
+  │                  1. PREPARATION                            │
+  │  Policies, contacts, runbooks, training, tabletop          │
+  └────────────────────┬───────────────────────────────────────┘
+                       ▼
+  ┌────────────────────────────────────────────────────────────┐
+  │  2. DETECTION &amp; ANALYSIS                                  │
+  │  Alert → Enrichment → Decision: Incident?                   │
+  └────────────────────┬───────────────────────────────────────┘
+                       ▼
+  ┌────────────────────────────────────────────────────────────┐
+  │  3. CONTAINMENT, ERADICATION &amp; RECOVERY                    │
+  │  Stop the bleeding → clean → restore                       │
+  └────────────────────┬───────────────────────────────────────┘
+                       ▼
+  ┌────────────────────────────────────────────────────────────┐
+  │  4. POST-INCIDENT ACTIVITY (Lesson's Learnt)               │
+  │  Documentation → control gaps → detection improvement      │
+  └────────────────────────────────────────────────────────────┘
+</div>
+
+<div class="box warn">
+<h3 style="margin-top:0">⚠ Common Mistake</h3>
+<p>Many SOCs skip "Preparation" — until an incident forces them to write
+contacts on a Post-it. Build:</p>
+<ul>
+  <li>External contacts: legal, cyber-insurance, FBI field office,
+    CISA/CERT regulator contacts</li>
+  <li>Decision matrix: who calls the CISO, who wakes the CEO at 03:00?</li>
+  <li>Pre-written press statements and regulator-notification templates</li>
+  <li>Reviewed playbook library (this part!)</li>
+</ul>
+</div>
+
+<h1 id="c2">Chapter 2 — Incident Classification Schema</h1>
+
+<table>
+<thead>
+<tr><th>Severity</th><th>Definition</th><th>SLA</th><th>Examples</th></tr>
+</thead>
+<tbody>
+<tr>
+  <td><span class="pill pill-r">SEV-1 Critical</span></td>
+  <td>Confirmed data loss / ransomware. Active exfil. Production-impact.</td>
+  <td>30 min triage</td>
+  <td>Ransomware encrypting prod, mass credentials dump, defacement of customer portal</td>
+</tr>
+<tr>
+  <td><span class="pill pill-o">SEV-2 High</span></td>
+  <td>Confirmed intrusion, limited scope; no confirmed data loss yet.</td>
+  <td>2 h triage</td>
+  <td>APT in 1 device, lateral movement attempted but blocked, no exfil observed</td>
+</tr>
+<tr>
+  <td><span class="pill pill-y">SEV-3 Medium</span></td>
+  <td>Confirmed policy violation; potential exposure.</td>
+  <td>8 h triage</td>
+  <td>Insider sent customer PII to personal email; phishing clicked but no creds handed over</td>
+</tr>
+<tr>
+  <td><span class="pill pill-g">SEV-4 Low</span></td>
+  <td>Substantiated anomaly, no data at risk; admin/HR/awareness.</td>
+  <td>24 h triage</td>
+  <td>Policy violation (USB used), unapproved software install, employee testing</td>
+</tr>
+</tbody>
+</table>
+
+<h1 id="c3">Chapter 3 — Roles During an Incident</h1>
+
+<table>
+<thead>
+<tr><th>Role</th><th>Person</th><th>Responsibility</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Incident Commander (IC)</strong></td><td>SOC Manager / Director</td><td>Owns decisions, communication, scope</td></tr>
+<tr><td><strong>Tech Lead</strong></td><td>Tier-3 Engineer</td><td>Technical decisions, scoping, forensics</td></tr>
+<tr><td><strong>Comms Lead</strong></td><td>PR/Comms + Legal</td><td>External + internal messaging</td></tr>
+<tr><td><strong>Scribe / Tracker</strong></td><td>Senior analyst</td><td>Logs decisions, timeline, evidence inventory</td></tr>
+<tr><td><strong>Subject Matter Experts (SME)</strong></td><td>On-call engineer(s)</td><td>Endpoint, network, cloud, app</td></tr>
+<tr><td><strong>External</strong></td><td>Cyber insurance partner, law enforcement</td><td>As required</td></tr>
+</tbody>
+</table>
+
+<h1 id="c4">Chapter 4 — War Room &amp; Communications</h1>
+
+<h3>The 4-Wall War Room</h3>
+<ul>
+  <li><strong>Channel 1</strong> — Incident bridge (Teams/Slack dedicated channel, voice line).</li>
+  <li><strong>Channel 2</strong> — Evidence locker (read-only, immutable).</li>
+  <li><strong>Channel 3</strong> — Tracker (Jira/ServiceNow + shared timeline).</li>
+  <li><strong>Channel 4</strong> — Outbound comms (status page, customers, regulators).</li>
+</ul>
+
+<h3>Communication Cadence</h3>
+<table>
+<thead>
+<tr><th>Severity</th><th>First Update</th><th>Cadence</th></tr>
+</thead>
+<tbody>
+<tr><td>SEV-1</td><td>15 min</td><td>Hourly</td></tr>
+<tr><td>SEV-2</td><td>1 h</td><td>4 hours</td></tr>
+<tr><td>SEV-3</td><td>2 h</td><td>Daily</td></tr>
+</tbody>
+</table>
+
+<h3>Status Update Template</h3>
+<pre><code class="code">SEV-1 INCIDENT BRIEF #3
+Time:    14:42 UTC, 2024-09-12
+Status:  Contained (Host X isolated)
+Impact:  1 device confirmed impacted; 0 customer data accessed
+Next:    Forensic image of host X; rotate Service-Account-7 (creator of host);
+         clear DNS cache on impacted subnet
+Owner:   IC = [name]; Tech Lead = [name]
+</code></pre>
+
+<h1 id="c5">Chapter 5 — Playbook 1 — Phishing Response</h1>
+
+<div class="scenario">
+<h3>🧠 When does this trigger?</h3>
+<p>User forwards suspicious email, sandbox verdict is malicious, OR SIEM detects
+internal click (proxy + endpoint EDR correlation).</p>
+</div>
+
+<h3>Phase 1 — Triage (≤ 30 min)</h3>
+<ol>
+  <li>Confirm the email is <em>not</em> legitimate (sender header, recent campaign, suspicious link).</li>
+  <li>Pull sandbox URL/attachment verdict; record.</li>
+  <li>Query SIEM for all recipients: <code>index=mail recipient="*@corp" subject=same</code>.</li>
+  <li>Query SIEM for clicks: <code>index=proxy user=* url=in-recipients && domain-from-ioc</code>.</li>
+  <li>Tag ticket <code>SEV-3 (no click) or SEV-2 (click + cookies/post)</code>.</li>
+</ol>
+
+<h3>Phase 2 — Containment (≤ 1 h)</h3>
+<ol>
+  <li>Pull email from all recipients (Office 365: <code>Search-Mailbox ... delete</code>).</li>
+  <li>Block sender domain &amp; URL at mail gateway + web proxy.</li>
+  <li>Acknowledge on dashboard: "incident in progress".</li>
+  <li>If click detected, push SOAR playbook: rotate session, kill browser, page user.</li>
+</ol>
+
+<h3>Phase 3 — Eradication (≤ 4 h)</h3>
+<ol>
+  <li>Run EDR scan on host for malicious file hash.</li>
+  <li>If exfil suspected: pull NTFS / MFT timeline (KAPE).</li>
+  <li>Reset all credentials stated in URL POST.</li>
+  <li>Revoke OAuth tokens for any clicked app.</li>
+</ol>
+
+<h3>Phase 4 — Recovery &amp; Lessons (≤ 24 h)</h3>
+<ol>
+  <li>Confirm user resumed activity; phishing awareness refresh.</li>
+  <li>Add Sigma rule for sender domain pattern + attachment hash.</li>
+  <li>Tune mail gateway quarantine rules.</li>
+</ol>
+
+<h3>SOAR Sub-Playbook (Splunk SOAR)</h3>
+<pre><code class="json">{
+  "name": "Phishing Triage v3",
+  "inputs": [{"name":"artifact_id"}],
+  "steps": [
+    {"action":"investigate_email","id":"01"},
+    {"action":"block_url","id":"02"},
+    {"action":"search_recipients","id":"03"},
+    {"action":"search_clicks","id":"04"},
+    {"action":"isolate_endpoint","id":"05","when":"{{contains 'clicked' steps.04.output}}"},
+    {"action":"containment_done","id":"06"}
+  ]
+}
+</code></pre>
+
+<h1 id="c6">Chapter 6 — Playbook 2 — Ransomware Response</h1>
+
+<div class="scenario">
+<h3>🧠 Trigger</h3>
+<p>Endpoint ransomware note observed; EDR detects known/preventable ransomware
+family; SIEM correlates high volume of file rename ops on multiple hosts.</p>
+</div>
+
+<h3>Phase 1 — Activate (≤ 30 min)</h3>
+<ol>
+  <li>Page on-call IR team, IC = SOC Manager.</li>
+  <li>Open war room bridge + status page.</li>
+  <li>Notify CISO, Legal, Cyber Insurance, PR.</li>
+</ol>
+
+<h3>Phase 2 — Triage (≤ 1 h)</h3>
+<ol>
+  <li>EDR sweep: hosts with &gt; 50 file modify events / 5 min.</li>
+  <li>Check backups: last good snapshot for each impacted host.</li>
+  <li>Identify patient zero (first host infected).</li>
+  <li>Document encryption note, ransom wallet address.</li>
+</ol>
+
+<h3>Phase 3 — Containment (≤ 2 h)</h3>
+<ol>
+  <li>Network ACLs: block controller domain/IP at egress.</li>
+  <li>EDR: mass-isolate hosts identified as actively encrypting.</li>
+  <li>Take patient zero offline immediately.</li>
+  <li>Preserve evidence: memory dump, registry hive, file samples.</li>
+</ol>
+
+<h3>Phase 4 — Eradication (within 24 h)</h3>
+<ol>
+  <li>Re-image impacted hosts from gold image.</li>
+  <li>Reset all credentials in AD (krbtgt x 2).</li>
+  <li>Rotate critical service accounts.</li>
+  <li>Audit persistence mechanisms: scheduled tasks, services, startup.</li>
+</ol>
+
+<h3>Phase 5 — Recovery (1-7 d)</h3>
+<ol>
+  <li>Restore from latest known-good backups.</li>
+  <li>Validate integrity post-restore (file count, hashes).</li>
+  <li>Resume business operations tier-by-tier.</li>
+</ol>
+
+<h3>Decision: Pay or Negotiate?</h3>
+<div class="box danger">
+<h3 style="margin-top:0">⚠ Decision Matrix</h3>
+<ul>
+  <li><strong>Do not pay</strong> unless dynastic risk outweighs cost — most
+    governments discourage it.</li>
+  <li><strong>Legal counsel involvement mandatory</strong>; some jurisdictions
+    have OFAC implications for paying sanctioned groups.</li>
+  <li><strong>Use approved negotiator</strong> (insurer-paid vendor or FBI-aligned lawyer).</li>
+  <li><strong>Document everything</strong> — for cyber-insurance claim.</li>
+</ul>
+</div>
+
+<h3>Communications Plan</h3>
+<pre><code class="code">INTERNAL BLURB: At 16:47 UTC, our SOC identified ransomware activity affecting
+&lt;N&gt; systems. We have activated our IR plan. Customer service is currently
+unaffected. Internal IT systems may have reduced availability for
+&lt;duration&gt;. Updates every 2 hours.
+
+CUSTOMER MSG: We are investigating a security event. Your data security
+is our priority. We will provide updates.
+</code></pre>
+
+<h1 id="c7">Chapter 7 — Playbook 3 — Business Email Compromise (Wire Fraud)</h1>
+
+<div class="scenario">
+<h3>🠠 When</h3>
+<p>Finance team receives "urgent" wire-transfer instruction change; sender
+domain is similar (typosquat); OR SOC detects unusual sender behavior.</p>
+</div>
+
+<h3>Phase 1 — Stop the Wire (≤ 15 min)</h3>
+<ol>
+  <li>If wire-transfer request was sent in past 4 hours → call bank <em>immediately</em>;
+    request reversal/recall.</li>
+  <li>If wire already sent → flag trace number for FBI-IC3 reporting; preservation order.</li>
+</ol>
+
+<h3>Phase 2 — Triage (≤ 1 h)</h3>
+<ol>
+  <li>Pull all mail from suspected compromised mailbox; volume spike check (auto-forward).</li>
+  <li>Run O365 audit log for inbox rules set after compromise time.</li>
+  <li>Trace lateral moves: were vendor mailboxes also compromised?</li>
+</ol>
+
+<h3>Phase 3 — Containment</h3>
+<ol>
+  <li>Reset password + revoke MFA + revoke OAuth tokens.</li>
+  <li>Disable auto-forward rules.</li>
+  <li>Sign out all sessions.</li>
+</ol>
+
+<h3>Phase 4 — Eradication &amp; Lessons</h3>
+<ol>
+  <li>Add rule: financial wire changes require phone callback on known number.</li>
+  <li>Add SOC rule: inbox rule with action "Forward as Attachment" + "Delete" alert.</li>
+  <li>Awareness refresh for finance.</li>
+</ol>
+
+<h1 id="c8">Chapter 8 — Playbook 4 — Insider Data Loss</h1>
+
+<div class="scenario">
+<h3>🧠 When</h3>
+<p>UEBA spikes data egress from departing employee; DLP detects mass download
+to USB / personal cloud; HR alerts the SOC of a recent resignation.</p>
+</div>
+
+<h3>Phase 1 — Preserve Evidence</h3>
+<ol>
+  <li>Engagement letter from Legal to "preserve all data for entity X".</li>
+  <li>Snapshot user's mailbox, OneDrive, laptop disk.</li>
+  <li>Pull access logs of last 90 days.</li>
+</ol>
+
+<h3>Phase 2 — Triage</h3>
+<ol>
+  <li>What data? Customer PII? Source code? Financial?</li>
+  <li>When? Past week / month / quarter?</li>
+  <li>Who else? Insider ring? Sole actor?</li>
+  <li>Where did it go? Personal cloud / USB / external mail?</li>
+</ol>
+
+<h3>Phase 3 — Manage the User</h3>
+<ul>
+  <li>Coordinate with HR + Legal BEFORE taking action.</li>
+  <li>Decide: revoke access immediately, or monitor for evidence?</li>
+  <li>Document chain-of-custody for any forensic evidence.</li>
+</ul>
+
+<h3>Phase 4 — Lessons</h3>
+<ol>
+  <li>Tighten DLP rules.</li>
+  <li>Review departing-employee checklist: revoke at T-7 days,
+    auto-archive mailbox, capture laptop.</li>
+  <li>Update UEBA thresholds.</li>
+</ol>
+
+<h1 id="c9">Chapter 9 — Playbook 5 — Web App Defacement</h1>
+
+<h3>Phase 1 — Triage (≤ 30 min)</h3>
+<ol>
+  <li>Confirm defacement: render in browser; save HTML source + screenshot.</li>
+  <li>Determine scope: which pages affected; date of change.</li>
+  <li>Identify source of change: CMS admin? FTP upload? API?</li>
+</ol>
+
+<h3>Phase 2 — Containment (≤ 2 h)</h3>
+<ol>
+  <li>Roll back to last known-good snapshot OR replace from version control.</li>
+  <li>Disable CMS / FTP admin access.</li>
+  <li>Block attacker IP at WAF + CDN.</li>
+</ol>
+
+<h3>Phase 3 — Eradication</h3>
+<ol>
+  <li>Patch exploited vulnerability (e.g., RCE in plugin).</li>
+  <li>Reset all CMS / SSH / FTP credentials for app.</li>
+  <li>Audit uplift script / cron jobs for backdoors.</li>
+</ol>
+
+<h3>Phase 4 — Communication</h3>
+<ul>
+  <li>If customer-facing, brief PR.</li>
+  <li>Notify regulator if PII exposure suspected.</li>
+</ul>
+
+<h1 id="c10">Chapter 10 — Playbook 6 — Active Directory Compromise</h1>
+
+<div class="scenario">
+<h3>🧠 When</h3>
+<p>KRBTGT password theft, Golden Ticket observed, DCSync detected, mass AD
+modifications, suspicious DC replication.</p>
+</div>
+
+<h3>Phase 1 — Activate (≤ 15 min)</h3>
+<ol>
+  <li>Activate IR. Notify CISO immediately.</li>
+  <li>Disable compromised accounts.</li>
+</ol>
+
+<h3>Phase 2 — Reset (≤ 24 h)</h3>
+<ol>
+  <li><strong>krbtgt x 2</strong> — the single most critical reset.
+  Reset twice to invalidate Kerberos tickets.
+<pre><code class="cmd"># Reset twice on the PDC emulator
+PS&gt; Reset-KrbPassword -Account "krbtgt" -Server "DC01"
+PS&gt; Wait 4 hours
+PS&gt; Reset-KrbPassword -Account "krbtgt" -Server "DC01"
+</code></pre>
+  </li>
+  <li>Reset all privileged accounts: DA, EA, SA.</li>
+  <li>Reset service accounts with privileged group membership.</li>
+</ol>
+
+<h3>Phase 3 — Hunt</h3>
+<ol>
+  <li>BloodHound snapshot — was there path to DA the attacker could have used?</li>
+  <li>Audit Directory Service event log for changes during compromise window.</li>
+  <li>Check for persistence: AdminSDHolder, golden tickets, hidden SIDs.</li>
+</ol>
+
+<h3>Phase 4 — Lessons</h3>
+<ol>
+  <li>Deploy Tiering Model (Red Forest).</li>
+  <li>Enable Credential Guard, LSA Protection on all systems.</li>
+  <li>Migrate strong auth to managed service accounts.</li>
+  <li>Add Sigma rule for krbtgt reset.</li>
+</ol>
+
+<h1 id="c11">Chapter 11 — Playbook 7 — Data Exfiltration to Cloud</h1>
+
+<h3>Phase 1 — Identify</h3>
+<ol>
+  <li>SIEM alert: 4 GB upload to Mega.nz from corp laptop at 02:14.</li>
+  <li>DR rule (Data Reconstruction) on user behaviour.</li>
+</ol>
+
+<h3>Phase 2 — Containment</h3>
+<ol>
+  <li>Block megaupload domains at proxy.</li>
+  <li>Pull endpoint; capture network capture if still active.</li>
+  <li>Disable accounts.</li>
+</ol>
+
+<h3>Phase 3 — Scope</h3>
+<ol>
+  <li>What data did the user have access to?</li>
+  <li>Is data encrypted at source?</li>
+  <li>Is it in-scope of any regulated data (GDPR, PCI, HIPAA)?</li>
+</ol>
+
+<h3>Phase 4 — Recovery &amp; Notification</h3>
+<ol>
+  <li>Notify Privacy Officer; Legal; regulator if applicable (e.g., GDPR Art. 33 within 72 h).</li>
+  <li>Notify impacted data subjects per regulations.</li>
+</ol>
+
+<h1 id="c12">Chapter 12 — Playbook 8 — DDoS / Availability</h1>
+
+<h3>Phase 1 — Detect &amp; Activate</h3>
+<ol>
+  <li>Identify attack type: volumetric, protocol, application.</li>
+  <li>Page Network/IR team, ISP + CDN vendor contact.</li>
+</ol>
+
+<h3>Phase 2 — Mitigate</h3>
+<ol>
+  <li>Activate CDN/WAF scrubbing (Akamai, Cloudflare).</li>
+  <li>BGP blackhole / RTBH for heavy volumetric attacks.</li>
+  <li>Rate-limit at edge for protocol attacks.</li>
+  <li>Bot scrubber challenge for application attacks.</li>
+</ol>
+
+<h3>Phase 3 — Communication</h3>
+<ol>
+  <li>Update status page every 15 min.</li>
+  <li>Coordinate with customer support for outage comms.</li>
+</ol>
+
+<h3>Phase 4 — Post</h3>
+<ol>
+  <li>Forensic analysis of attack sources.</li>
+  <li>Improved WAF rules.</li>
+  <li>Ransom note? Engage negotiator — usually no, treat as extortion.</li>
+</ol>
+
+<h1 id="c13">Chapter 13 — Playbook 9 — Supply-Chain / 3rd-Party</h1>
+
+<div class="scenario">
+<h3>🧠 When</h3>
+<p>SolarWinds-style compromise: vendor software ships backdoor. OR when 3rd
+party reports breach of vendor they use.</p>
+</div>
+
+<h3>Phase 1 — Assess</h3>
+<ol>
+  <li>What version of the vendor product is deployed?</li>
+  <li>Are we in the affected range?</li>
+  <li>Pull telemetry: anomalous outbound connections from affected systems?</li>
+</ol>
+
+<h3>Phase 2 — Containment</h3>
+<ol>
+  <li>Isolate / disable the affected vendor product.</li>
+  <li>Apply vendor patch immediately.</li>
+  <li>If exploited: pivot to IR Playbook 2/6.</li>
+</ol>
+
+<h3>Phase 3 — Vendor &amp; Contract</h3>
+<ol>
+  <li>Engage vendor for incident disclosure.</li>
+  <li>Review SLA penalties.</li>
+  <li>Audit other suppliers for same exposure.</li>
+</ol>
+
+<h1 id="c14">Chapter 14 — Playbook 10 — Zero-Day Disclosure</h1>
+
+<h3>Phase 1 — Receive &amp; Verify</h3>
+<ol>
+  <li>Advisory (CVE-YEAR-NNNN): validate against our inventory.</li>
+  <li>Check for active exploitation in our telemetry (hunt).</li>
+</ol>
+
+<h3>Phase 2 — Mitigate</h3>
+<ol>
+  <li>Apply mitigations recommended (disable feature, regex-block WAF).</li>
+  <li>Patch when available; if not, virtual patch (WAF / EDR rules).</li>
+</ol>
+
+<h3>Phase 3 — Test</h3>
+<ol>
+  <li>Purple-team: reproduce exploitation in isolated test.</li>
+  <li>Validate detection + response.</li>
+</ol>
+
+<h3>Phase 4 — Communicate</h3>
+<ul>
+  <li>Internal risk brief.</li>
+  <li>External customer impact (if applicable).</li>
+</ul>
+
+<h1 id="c15">Chapter 15 — Post-Incident &amp; Lesson Learnt</h1>
+
+<div class="methodology">
+<h4>Lesson's Learnt Meeting Agenda (90 min)</h4>
+<ol>
+  <li><strong>Recap</strong> (5 min) — what, when, who, impact.</li>
+  <li><strong>Timeline</strong> (15 min) — actual vs. ideal.</li>
+  <li><strong>What went well</strong> (15 min) — celebrate detections, decisions.</li>
+  <li><strong>What went wrong</strong> (15 min) — failures, gaps.</li>
+  <li><strong>Detection gaps</strong> (15 min) — what rule should have fired?</li>
+  <li><strong>Process gaps</strong> (10 min) — escalation, comms.</li>
+  <li><strong>People gaps</strong> (5 min) — training, staff.</li>
+  <li><strong>Action items</strong> (10 min) — owners, dates.</li>
+</ol>
+</div>
+
+<h3>Sample Action Items</h3>
+<table>
+<thead>
+<tr><th>Item</th><th>Owner</th><th>Due</th></tr>
+</thead>
+<tbody>
+<tr><td>Add Sigma rule for outbound DNS to known shorteners</td><td>Det-Eng</td><td>+7d</td></tr>
+<tr><td>Improve SOAR playbook to auto-revoke O365 tokens on click</td><td>SOAR-Eng</td><td>+14d</td></tr>
+<tr><td>Run awareness phishing campaign for finance team</td><td>Awareness</td><td>+30d</td></tr>
+<tr><td>Update IR Plan with new CISO contact</td><td>SOC Mgr</td><td>+3d</td></tr>
+</tbody>
+</table>
+
+<h3>Forensic &amp; Evidence Retention</h3>
+<ul>
+  <li>Memory dump → 30 days minimum.</li>
+  <li>Disk image → 90 days for non-regulated; 1 yr for regulated.</li>
+  <li>Email, chat logs → indefinite if PII or regulated.</li>
+  <li>Hash all retained artifacts, store in evidence locker.</li>
+</ul>
+
+<h1>📌 Recap</h1>
+<ul class="checklist">
+  <li>Preparation is the long pole — build before incidents.</li>
+  <li>Classify each incident; assign the right cadence.</li>
+  <li>Define roles: IC, Tech Lead, Comms, Scribe, SMEs.</li>
+  <li>Run war rooms inside 4 walls: chat, evidence, tracker, comms.</li>
+<h1>Specialised Playbook Library &middot; Niche Incidents</h1>
+
+<h3>DNS Hijack Playbook</h3>
+<ol>
+  <li>Detect: registrar alert; DnsZone changed; resolution to attacker IP.</li>
+  <li>Contain: temporarily upper-bound DNS via firewall; switch to backup DNS.</li>
+  <li>Eradicate: contact registrar; restore zone from backup with new registrar lock.</li>
+  <li>Recover: validate resolution; monitor propagation.</li>
+</ol>
+
+<h3>BGP Hijack Playbook</h3>
+<ol>
+  <li>Detect: traceroute shows traffic via unexpected ASN; routing alarms.</li>
+  <li>Contain: blackhole route announced through upstream; coordinate with peers.</li>
+  <li>Eradicate: announce /24 from authoritative ASN; contact upstream NOC.</li>
+  <li>Recover: validate global routing tables; document ASN contacts list.</li>
+</ol>
+
+<h3>Tainted Dependency (npm/PyPI) Playbook</h3>
+<ol>
+  <li>Detect: GitHub security alert; static scanner; runtime SIGMA rule.</li>
+  <li>Contain: remove dependency from build pipeline; block updates; review Impact.</li>
+  <li>Eradicate: revert to known-good version; clean caches; rerun hooks.</li>
+  <li>Recover: archive credentials; rotate API tokens; patch plumbing.</li>
+</ol>
+
+<h3>AWS Account / Org Compromise Playbook</h3>
+<ol>
+  <li>Detect: impossible travel AWS; new IAM keys creation burst.</li>
+  <li>Contain: revoke root keys; reset IAM passwords; SCP deny-all.</li>
+  <li>Eradicate: scrub CloudTrail; isolate compromised hosts; rotate secrets in Secrets Manager.</li>
+  <li>Recover: reset org policies; enforce least privilege; replay CloudTrail to analyser.</li>
+</ol>
+
+<h3>OT / ICS Incident Playbook</h3>
+<ol>
+  <li>Detect: PLC comms anomaly; HMI alert; engineering workstation unusual CPU.</li>
+  <li>Contain: safety-level shutdown; isolate ICS segment; preserve forensic image.</li>
+  <li>Eradicate: rebuild from golden image; update firmware from clean sources.</li>
+  <li>Recover: validate safety test; coordinated restart with operations.</li>
+</ol>
+
+<h1>Tabletop Exercise Master Plan</h1>
+
+<table class="matrix">
+<thead><tr><th>Scenario</th><th>Quarter</th><th>Lead</th></tr></thead>
+<tbody>
+<tr><td>Friday afternoon ransomware</td><td>Q1</td><td>SOC Lead</td></tr>
+<tr><td>BEC with malicious wire</td><td>Q1</td><td>Tech Lead</td></tr>
+<tr><td>Insider exfiltration</td><td>Q2</td><td>SOC Mgr</td></tr>
+<tr><td>Cloud account compromise</td><td>Q2</td><td>Cloud SOC</td></tr>
+<tr><td>Supply-chain compromise</td><td>Q3</td><td>Det-Eng</td></tr>
+<tr><td>OT production shutdown</td><td>Q3</td><td>CISO + OT</td></tr>
+<tr><td>Cross-team coordination</td><td>Q4</td><td>CISO</td></tr>
+<tr><td>Legal/PR/Breach counsel sync</td><td>Q4</td><td>General Counsel</td></tr>
+</tbody>
+</table>
+
+<h1>Forensic Imagery &amp; Chain-of-Custody Best Practice</h1>
+
+<p>Every imaged disk needs a chain-of-custody entry. Format:</p>
+<pre><code class="code">CASE: INC-2026-0742
+ITEM: DISK from N2-WIN25, 512 GB
+HASH: SHA-256 = 7f...d4 (see file IMG-0742a.sha256)
+IMAGER: Analyst J. Lee
+CW Date: YYYY-MM-DD HH:MM UTC
+WITNESS: SOC Lead K. Patel
+TRANSFERRED TO: VaultLocker #0742
+SIGN:
+</code></pre>
+
+  <li>10 playbooks are a starting library; tailor to your environment.</li>
+  <li>Lesson's learnt is the product - keep it small and actionable.</li>
+</ul>
+
+<p>Next → <a href="part6-soar.html">Part 6 — SOAR &amp; Automation</a>.</p>
+
+</main>
+
+<nav class="next-prev">
+<a href="part4-threat-intel.html" class="prev">⬅ Part 4</a>
+<a href="part6-soar.html" class="next">Part 6 — SOAR &amp; Automation</a>
+</nav>
+
+</body>
+</html>

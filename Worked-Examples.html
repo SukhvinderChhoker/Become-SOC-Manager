@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Worked Examples — Hour-by-Hour Incident Walkthroughs</title>
+<link rel="stylesheet" href="chapters/style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="index.html">🏠 Home</a> &rsaquo; <strong>Worked Examples</strong>
+</nav>
+
+<header class="part-header">
+<h1>🔬 Worked Examples — Real Hour-by-Hour SOC Incident Walkthroughs</h1>
+<p class="subtitle">Six full incidents from first alert to closure, reconstructed
+minute-by-minute. Read these to feel the cadence of a real SOC.</p>
+
+<div class="chapters">
+<a href="#we1"><span class="ch-num">1</span> Banking — Ransomware</a>
+<a href="#we2"><span class="ch-num">2</span> SaaS — OAuth Grant to Phish App</a>
+<a href="#we3"><span class="ch-num">3</span> Manufacturing — IT/OT Intrusion</a>
+<a href="#we4"><span class="ch-num">4</span> Healthcare — BEC Attempt</a>
+<a href="#we5"><span class="ch-num">5</span> University — Vendor Compromise</a>
+<a href="#we6"><span class="ch-num">6</span> Retail — Log4Shell Holiday Eve</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="we1">Worked Example #1 — Banking: Ransomware Outbreak</h1>
+
+<div class="scenario">
+<h3>🧠 Context</h3>
+<p>Mid-size US bank, 8 000 employees, hybrid SOC (in-house + 24×7 MDR).
+Friday 22:14 local. SOC Tier-1 alert: 263 file-rename events in 90 s on one
+file server. Tier-1 dashboard tile: dark red.</p>
+</div>
+
+<table>
+<thead><tr><th>T</th><th>What happened</th><th>Who acted</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td>22:14</td><td>Splunk alert: 263 file-rename burst on fs-finance-1</td><td>Tier-1 alert auto-paged</td><td>Opens ticket INC-1834</td></tr>
+<tr><td>22:15</td><td>Splunk auto-correlated: ransomware note found on host</td><td>SOAR playbook kicks in: isolate host, capture memory</td><td>EDR host isolated</td></tr>
+<tr><td>22:16</td><td>Ticket assigned to Tier-2 SOC analyst on shift</td><td>Eric (Tier-2)</td><td>Acks ticket, opens war-room voice bridge</td></tr>
+<tr><td>22:18</td><td>War room opened with IC: SOC Manager, IT-Net, Legal, Cyber-Inc Insurer</td><td>SOC Manager Sarah</td><td>Roles assigned; status page updated</td></tr>
+<tr><td>22:20</td><td>Patient zero confirmed: domain controller</td><td>Eric pulls timeline via Velociraptor + KAPE</td><td>Domain DC02 isolated at NIC</td></tr>
+<tr><td>22:30</td><td>EDR sweep: 4 additional hosts in 3 distinct subnets showing renames</td><td>Eric + Tier-3 Kevin</td><td>Bulk-isolation triggered via SOAR</td></tr>
+<tr><td>22:42</td><td>Backup snapshot poll: latest known-good on each host found</td><td>Tier-2 Eric verifies RPO/RTO</td><td>List compiled for recovery</td></tr>
+<tr><td>22:55</td><td>Decision: do NOT pay; activate CISA + FBI-IC3 protocol</td><td>CISO + Legal + Insurer</td><td>Preserved evidence: hashes + mem</td></tr>
+<tr><td>23:18</td><td>All host disk images captured for forensics</td><td>DFIR vendor on call</td><td>SOC evidence locker updated</td></tr>
+<tr><td>00:14 (Sat)</td><td>krbgt reset twice (4 h apart)</td><td>AD admin Tina</td><td>Krbtgt rotation complete</td></tr>
+<tr><td>04:00</td><td>Recovery: 7 of 8 hosts restored from gold image + clean data restore</td><td>IT + SOC</td><td>Validated at file level</td></tr>
+<tr><td>06:00</td><td>Branch office opens without ransomware note — gates safe</td><td>IC signs off</td><td>SEV-1 closure timeline begun</td></tr>
+<tr><td>+5 d</td><td>Lesson's Learnt: prevention.</td><td>SOC + IT</td><td>Action items: detection gap for fake admin accounts → new rule</td></tr>
+</tbody>
+</table>
+
+<h3>What worked</h3>
+<ul>
+  <li>Multi-step correlation alert fired in minutes, netted true-positive.</li>
+  <li>SOAR isolated the host before analyst was on screen.</li>
+  <li>War-room opened immediately with named IC.</li>
+</ul>
+
+<h3>What we improved</h3>
+<ul>
+  <li>Detection rule added: any single host renamed 200+ files / minute.</li>
+  <li>Added: alert on shadow admin account creation in last 24 h.</li>
+  <li>Tabletop scenario "ransomware on a controller" added to monthly drill.</li>
+</ul>
+
+<h1 id="we2">Worked Example #2 — SaaS: OAuth Grant to Phish App</h1>
+
+<div class="scenario">
+<h3>🧠 Context</h3>
+<p>SaaS company; engineer clicks "Open in Outlook" link on a vendor invoice
+phish; it asks for "Grant access to your mailbox." Engineer grants.</p>
+</div>
+
+<table>
+<thead><tr><th>T</th><th>What happened</th><th>Detection / Action</th></tr></thead>
+<tbody>
+<tr><td>15:42</td><td>OAuth consent grant to "Invoice Reader Pro" (App ID 9c3e&hellip;)</td><td>Azure AD logs / Defender for Cloud Apps</td></tr>
+<tr><td>15:42</td><td>Network anomaly: unknown app reading 4 200 messages in 30 s</td><td>UEBA medium-risk score</td></tr>
+<tr><td>15:50</td><td>Microsoft alert: "OAuth.app with suspicious characteristics"</td><td>Mentions Defender for Cloud Apps</td></tr>
+<tr><td>15:53</td><td>SOC Tier-1 alert: Tier-1 analyst opens ticket INC-2110</td><td>Acks; escalates</td></tr>
+<tr><td>15:55</td><td>Tier-2: examines grant record &amp; mail access logs</td><td>Confirms exfil of mail "Subject: Invoice"</td></tr>
+<tr><td>16:00</td><td>SOAR playbook: revoke all OAuth tokens, revoke session, block app</td><td>Auto action</td></tr>
+<tr><td>16:10</td><td>Reset engineer's password + revoke MFA factor</td><td>Auto</td></tr>
+<tr><td>16:18</td><td>Search for other recipients of the same phish</td><td>3 others clicked; all cleaned up</td></tr>
+<tr><td>16:30</td><td>Awareness email + Teams alert to org</td><td>Communicated</td></tr>
+<tr><td>17:00</td><td>Detection rule: alert on new OAuth grant to apps not on allowlist</td><td>SOC Det-Eng deploys</td></tr>
+<tr><td>21:00</td><td>Lesson's Learnt + after-action: app permission policy tightened</td><td>IC closes SEV-2</td></tr>
+</tbody>
+</table>
+
+<h3>What worked</h3>
+<ul>
+  <li>UEBA caught mail traffic anomaly even before IT manual review.</li>
+  <li>SOAR orchestrator revoked tokens in seconds.</li>
+  <li>A block-list of suspicious applications rolled out tenant-wide.</li>
+</ul>
+
+<h3>What we improved</h3>
+<ul>
+  <li>Switch OAuth consent to admin approval flow for high-privilege scopes.</li>
+  <li>Engineer retrained on credential-harvester patterns.</li>
+  <li>Solution: Conditional Access policy: only allow OAuth to approved apps.</li>
+</ul>
+
+<h1 id="we3">Worked Example #3 — Manufacturing: IT/OT Network Intrusion</h1>
+
+<div class="scenario">
+<h3>🧠 Context</h3>
+<p>Global manufacturing; corporate IT network and OT (factory) network
+connected via DMZ. APT gains persistence on IT and slowly pivots to OT.</p>
+</div>
+
+<table>
+<thead><tr><th>T</th><th>What happened</th><th>Detection / Action</th></tr></thead>
+<tbody>
+<tr><td>Day 0</td><td>Phish click → vendor invoice malware.</td><td>EDR + alert.</td></tr>
+<tr><td>Day 1-7</td><td>SharpHound recon &amp; credential dump</td><td>Sysmon 60010 / 60011 alerts missed (no rule!)</td></tr>
+<tr><td>Day 8</td><td>AD enumeration, lateral via WinRM to SCADA jump host</td><td>Wasn't detected.</td></tr>
+<tr><td>Day 9, 11:42</td><td>SIEM — Suricata: SMB write to OT share from IT subnet</td><td>Splunk Critical alert</td></tr>
+<tr><td>Day 9, 11:50</td><td>Tier-2 opens ticket, investigates</td><td>Confirms host OT-PRX-1 enumerating</td></tr>
+<tr><td>Day 9, 12:00</td><td>Isolate jump host; verify on EDR if active beacon</td><td>Yes; C2 active</td></tr>
+<tr><td>Day 9, 12:25</td><td>Statement: factory shutdown NOT triggered (no PLC control observed)</td><td>OT SMEs reviewed</td></tr>
+<tr><td>Day 9, 12:50</td><td>Identify patient zero via MFT timeline</td><td>Day-0 vendor invoice host</td></tr>
+<tr><td>Day 9, 13:08</td><td>Disable all compromised serviceaccounts; rotate creds</td><td>Krbgt reset scheduled</td></tr>
+<tr><td>Day 9, 16:00</td><td>Jump host re-imaged; OT validator signed off</td><td>OT network restored to safety</td></tr>
+<tr><td>Day 10</td><td>Decommission bridging host on IT/OT firewall</td><td>Network architecture review set</td></tr>
+<tr><td>+7 days</td><td>Tabletop scaled; Purple-Team runs IT/OT pivot via Caldera</td><td>SOC detected 12 of 18 TTPs</td></tr>
+</tbody>
+</table>
+
+<h3>What worked</h3>
+<ul>
+  <li>Cross-zone write from IT into OT was <em>explicitly</em> alerted (network segmentation).</li>
+  <li>OT SMEs were immediately looped in.</li>
+</ul>
+
+<h3>What we improved</h3>
+<ul>
+  <li>Pivots via WinRM, SharpHound output <em>before</em> the alert needed detection rules.</li>
+  <li>User-driven TTP increase: 6 new Sigma rules focused on AD recon.</li>
+  <li>Adopt Palo Alto Cortex for IT/OT monitoring.</li>
+</ul>
+
+<h1 id="we4">Worked Example #4 — Healthcare: BEC Attempt</h1>
+
+<div class="scenario">
+<h3>🧠 Context</h3>
+<p>Hospital chain. CFO receives "urgent" change-of-bank info from known vendor
+contact. Email looks identical to past business email. Triggers SOAR payment
+control.</p>
+</div>
+
+<table>
+<thead><tr><th>T</th><th>What happened</th><th>Detection / Action</th></tr></thead>
+<tbody>
+<tr><td>16:35</td><td>CFO reads email from "Tony@vendor-typo.com"</td><td>Invoice-route rule anomaly flagged</td></tr>
+<tr><td>16:38</td><td>Vendor's email account compromised, payment info being changed in 4 BUs</td><td>Bulk DMARC failure</td></tr>
+<tr><td>16:39</td><td>Splunk alert: 4 inbox rules created in last 60 s with action "Move"</td><td>SOC escalation auto-opens TR-2024-098</td></tr>
+<tr><td>16:42</td><td>SOC Tier-2 contacts vendor security (sanctioned telephone callback)</td><td>Vendor confirms compromise.</td></tr>
+<tr><td>16:50</td><td>Vendor's SOC: reset creds + revoke sessions</td><td>Confirmed within 15 min.</td></tr>
+<tr><td>17:00</td><td>CFO cancels wire instruction at bank</td><td>Bank confirms not yet sent.</td></tr>
+<tr><td>17:15</td><td>SOC confirms no payment processed.</td><td>SEV-3 closed (with residual risk).</td></tr>
+<tr><td>+1 day</td><td>Awareness refresh for finance team.</td><td>SOC runs phishing simulation.</td></tr>
+</tbody>
+</table>
+
+<h3>What we improved</h3>
+<ul>
+  <li>Add rule: payment-detail change requests must be confirmed by phone.</li>
+  <li>Splunk: alert on 2+ inbox rules with "Move + Mark Read" combo.</li>
+</ul>
+
+<h1 id="we5">Worked Example #5 — University: Vendor Compromise</h1>
+
+<div class="scenario">
+<h3>🧠 Context</h3>
+<p>University IT sees suspicious outbound traffic from a research-lab host.
+The breach is actually a third-party vendor that the lab uses for data analysis.</p>
+</div>
+
+<table>
+<thead><tr><th>T</th><th>What happened</th><th>Detection / Action</th></tr></thead>
+<tbody>
+<tr><td>Day 1</td><td>Vendor has supply-chain compromise of their SaaS portal.</td><td>SaaS-conduit activity.</td></tr>
+<tr><td>Day 14</td><td>Vendor account used to fetch 8 GB university data via API.</td><td>Cloud UEBA spikes outbound.</td></tr>
+<tr><td>Day 14, 14:14</td><td>UEBA spike alert fires.</td><td>Opens INC-2127.</td></tr>
+<tr><td>14:17</td><td>Investigate; correlate vendor account with university data flow.</td><td>Vendor SaaS support contacted.</td></tr>
+<tr><td>14:48</td><td>Vendor confirms breach.</td><td>Credential rotates + API keys revoked.</td></tr>
+<tr><td>15:14</td><td>Decision: regulator-notification required (GDPR-equivalent).</td><td>LO-1018 sent to relevant authority.</td></tr>
+<tr><td>+1 day</td><td>Lessons learned: vendor risk register polished.</td><td>CISO presents to board.</td></tr>
+</tbody>
+</table>
+
+<h3>Lessons</h3>
+<ul>
+  <li>Third-party risk is <em>first-party</em>.</li>
+  <li>UEBA caught the spike; pure-rule detection would have missed.</li>
+</ul>
+
+<h1 id="we6">Worked Example #6 — Retail: Log4Shell Holiday Eve</
+
+h3></h3>
+
+<div class="scenario">
+<h3>🧠 Context</h3>
+<p>Retail company; CVE-2021-44228 published 09 Dec. IT has patched most Java
+services; one legacy e-commerce engine missed. Threat actors find it 17 Dec.</p>
+</div>
+
+<table>
+<thead><tr><th>T</th><th>What happened</th><th>Detection / Action</th></tr></thead>
+<tbody>
+<tr><td>17 Dec 02:14</td><td>EDR detects outbound DNS from ecom-leg-1 to attacker-controlled domain.</td><td>Tier-1 alert.</td></tr>
+<tr><td>02:15</td><td>Splunk correlates with public CTI listing Log4Shell exploit (ref CVE-2021-44228)</td><td>Severity escalation.</td></tr>
+<tr><td>02:18</td><td>SOAR playbook: isolate host + collect running processes + invoke kill chain</td><td>Ticketed SEV-1.</td></tr>
+<tr><td>02:45</td><td>App team paged. Reviewed server logs: JNDI lookup before compromise</td><td>Vulnerability confirmed.</td></tr>
+<tr><td>03:00</td><td>Patch applied in 12 min (migration path is hot-deploy)</td><td>Host patched.</td></tr>
+<tr><td>03:30</td><td>Network hunt: outbound beacons over last 5 days from same host. Found 12 hours prior to EDR detect.</td><td>Hunt showed dwell time = 12 h.</td></tr>
+<tr><td>+1 day</td><td>Detection rule: outbound DNS from any Log4j-host to high-entropy subdomain</td><td>SOC Det-Eng.</td></tr>
+<tr><td>+3 days</td><td>Full inventory of all Java apps iterated.</td><td>4 Struts + 2 Spring apps; patched or WAF rule.</td></tr>
+</tbody>
+</table>
+
+<h3>Lessons</h3>
+<ul>
+  <li>Detection rule + asset inventory saved Christmas.</li>
+  <li>WAF virtual-patch fallback (block <code>${jndi:ldap</code>) was deployed immediately.</li>
+  <li>MTTD: under 1 hour post-CVE.</li>
+</ul>
+
+<h1>📌 Recap</h1>
+<ul class="checklist">
+  <li>Each incident has a clear "<strong>hour zero</strong>". The plan you executed
+    there determines outcome.</li>
+  <li>Detections stand or fall on correlation and enrichment.</li>
+  <li>SOAR wins when scoped to reversible, observable actions.</li>
+  <li>Tabletop after-action closes the loop.</li>
+</ul>
+
+</main>
+
+<nav class="next-prev">
+<a href="Bonus-Advanced.html" class="prev">⬅ Bonus</a>
+<a href="Practical-Exercises.html" class="next">Hands-on Labs</a>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Part 2 — SIEM &amp; Log Management</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="../index.html">🏠 Home</a> &rsaquo; <strong>Part 2 — SIEM &amp; Log Management</strong>
+</nav>
+
+<header class="part-header">
+<h1>Part 2 — SIEM &amp; Log Management</h1>
+<p class="subtitle">Build, ingest, normalise, search, alert on, and tune logs at
+enterprise scale. This is the heart of every SOC.</p>
+
+<div class="chapters">
+<a href="#c1"><span class="ch-num">1</span> What Is a SIEM?</a>
+<a href="#c2"><span class="ch-num">2</span> Picking a SIEM</a>
+<a href="#c3"><span class="ch-num">3</span> Architecture &amp; Components</a>
+<a href="#c4"><span class="ch-num">4</span> Log Sources &amp; Coverage Matrix</a>
+<a href="#c5"><span class="ch-num">5</span> Normalisation &amp; CIM</a>
+<a href="#c6"><span class="ch-num">6</span> Splunk SPL Cookbook</a>
+<a href="#c7"><span class="ch-num">7</span> Elastic KQL Recipes</a>
+<a href="#c8"><span class="ch-num">8</span> Wazuh Rules</a>
+<a href="#c9"><span class="ch-num">9</span> Data Retention &amp; Tiering</a>
+<a href="#c10"><span class="ch-num">10</span> Tuning the SIEM</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="c1">Chapter 1 — What Is a SIEM?</h1>
+
+<p>A <strong>Security Information &amp; Event Management (SIEM)</strong> system
+aggregates logs across an environment, normalises them, correlates them against
+detection rules, and surfaces events of interest. Without a SIEM, analysts spend
+80% of their day searching raw logs in disconnected systems.</p>
+
+<div class="scenario">
+<h3>🧠 Real Scenario: Building the SOC, Day 85</h3>
+<p>Two months after a breach, the board mandates a SOC. Day 85: the team has
+Splunk ingesting firewall, EDR and VPN logs at <strong>120 GB/day</strong>.
+Analyst opens a ticket on a brute-force VPN attempt. Without SIEM correlation,
+she sees <em>the firewall log</em>. <strong>With</strong> SIEM correlation,
+she sees: the alert, the user's role, MFA failures on the same user at 03:11,
+that user's AD logon at 03:14 from a different geography, the 4 GB blob staged
+to OneDrive, and the resulting outbound DNS to a known C2 IP. The same incident
+— but the SIEM gave context 30 minutes faster.</p>
+</div>
+
+<p>SIEM responsibilities:</p>
+<ol>
+  <li><strong>Collection</strong> — pull logs from syslog, agents, API, file.</li>
+  <li><strong>Parsing</strong> — extract relevant fields.</li>
+  <li><strong>Normalisation</strong> — map fields to a common schema.</li>
+  <li><strong>Correlation</strong> — join events, time-window logic, threshold logic.</li>
+  <li><strong>Enrichment</strong> — GeoIP, threat intel, asset context.</li>
+  <li><strong>Retention &amp; index management</strong> — hot, warm, cold tiers.</li>
+  <li><strong>Alerting</strong> — trigger workflow on rules.</li>
+</ol>
+
+<h1 id="c2">Chapter 2 — Picking a SIEM</h1>
+
+<table>
+<thead>
+<tr><th>SIEM</th><th>Deployment</th><th>Cost</th><th>Sweet Spot</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Splunk Enterprise / Cloud</strong></td><td>On-prem or SaaS</td><td>$$$$ / GB</td><td>Large enterprise, hunt teams, MSSP</td></tr>
+<tr><td><strong>Microsoft Sentinel</strong></td><td>Azure-native</td><td>Pay-per-GB + Logic App</td><td>Azure-heavy orgs</td></tr>
+<tr><td><strong>Elastic Security</strong></td><td>Self / Elastic Cloud</td><td>Open-source + $</td><td>Cloud/observability use</td></tr>
+<tr><td><strong>IBM QRadar</strong></td><td>On-prem / SaaS</td><td>$$$</td><td>Regulated enterprise</td></tr>
+<tr><td><strong>Sumologic</strong></td><td>SaaS</td><td>$</td><td>MSSP, OPEX model</td></tr>
+<tr><td><strong>Wazuh</strong></td><td>Open-source agent</td><td>Free</td><td>Linux shops, budget-aware</td></tr>
+<tr><td><strong>Graylog</strong></td><td>Open-source</td><td>Free</td><td>SMB + compliance</td></tr>
+<tr><td><strong>Devo</strong></td><td>SaaS</td><td>$$</td><td>Mid-market, fast ingest</td></tr>
+</tbody>
+</table>
+
+<div class="box note">
+<h3 style="margin-top:0">💡 Selection Heuristic</h3>
+<p>Pick by &gt; 1 of these four:</p>
+<ul>
+  <li><strong>Cloud-native</strong> → Sentinel / Sumologic</li>
+  <li><strong>Splunk experience exists in-house</strong> → Splunk (cost &amp; scale wins
+       despite licence pain)</li>
+  <li><strong>Observability overlap</strong> → Elastic</li>
+  <li><strong>Budget caps &amp; Linux ops</strong> → Wazuh</li>
+</ul>
+</div>
+
+<h1 id="c3">Chapter 3 — Architecture &amp; Components</h1>
+
+<div class="diagram">
+                ┌────────────────────────────────────────────┐
+                │   Ingest Layer (Forwarders / Agents)        │
+                │   Unified Forwarder • Wazuh Agent • Filebeat│
+                └────────────────────┬───────────────────────┘
+                                     │
+                                     ▼
+                ┌────────────────────────────────────────────┐
+                │   Indexer / Storage Layer                  │
+                │   Hot/Warm/Cold tiers, replication factor  │
+                └────────────────────┬───────────────────────┘
+                                     │
+                                     ▼
+                ┌────────────────────────────────────────────┐
+                │   Search Head / Query Layer (SPL/KQL)      │
+                │   Dashboards • Saved Searches • Reports    │
+                └────────────────────┬───────────────────────┘
+                                     │
+                                     ▼
+                ┌────────────────────────────────────────────┐
+                │   Alerting / Correlation Engine            │
+                │   Rules • Saved searches • EPS throttling  │
+                └────────────────────┬───────────────────────┘
+                                     │
+                                     ▼
+                ┌────────────────────────────────────────────┐
+                │   Downstream (SOAR, Ticketing)             │
+                └────────────────────────────────────────────┘
+</div>
+
+<h3>Sizing Heuristics (Splunk)</h3>
+<ul>
+  <li>Daily ingest (GB) × 2.5 = peak indexing load (GB)</li>
+  <li>Aim for 80% headroom on indexer CPU; replication factor 2 minimum.</li>
+  <li>One search head per 5 indexers; one deployment server per 1000 forwarders.</li>
+</ul>
+
+<h1 id="c4">Chapter 4 — Log Sources &amp; Coverage Matrix</h1>
+
+<p>The SOC must define its visible-log contract. Use this as a starter:</p>
+
+<table>
+<thead>
+<tr><th>Domain</th><th>Source</th><th>Why</th><th>Min Config</th></tr>
+</thead>
+<tbody>
+<tr><td>Network</td><td>Firewalls, IDS/IPS, DNS, NetFlow, Proxy</td><td>Lateral, exfil</td><td>Send to SIEM; parse deny events</td></tr>
+<tr><td>Endpoint</td><td>Sysmon, EDR logs, AV, PowerShell ScriptBlock</td><td>Process lineage</td><td>Sysmon Swift + EDR to filebeat</td></tr>
+<tr><td>Cloud</td><td>AWS CloudTrail, Azure Activity, GCP Audit</td><td>Identity abuse</td><td>To S3 → forwarder → SIEM</td></tr>
+<tr><td>Identity</td><td>AD/Entra ID, Okta, ADFS, Duo MFA</td><td>Account takeover</td><td>Sign-in + audit</td></tr>
+<tr><td>Apps</td><td>Web server, API gateway, Auth logs</td><td>Login anomaly</td><td>Apache/Nginx access + error</td></tr>
+<tr><td>Email</td><td>Mail gateway (Mimecast, Proofpoint)</td><td>Phish, BEC</td><td>Delivery + reject logs</td></tr>
+<tr><td>Database</td><td>DB audit logs</td><td>Privilege abuse</td><td>DB query + error</td></tr>
+<tr><td>OT/IoT</td><td>ICS protocol logs</td><td>OT attacks</td><td>Syslog to SIEM if not too chatty</td></tr>
+<tr><td>HR &amp; SaaS</td><td>Workday, Salesforce</td><td>Insider / data loss</td><td>Event API</td></tr>
+</tbody>
+</table>
+
+<h3>The Visibility Gap Exercise</h3>
+<p>Take an attack such as <strong>FIN7 banking trojan</strong> and walk step-by-step
+through the kill chain. State which log surfaces it:</p>
+<ol>
+  <li>Spear-phish opens → <em>mail gateway</em> + <em>endpoint EDR</em></li>
+  <li>Word doc macro → <em>Sysmon process create</em></li>
+  <li>PowerShell download → <em>Sysmon + proxy + EDR</em></li>
+  <li>Scheduled task persistence → <em>Sysmon</em></li>
+  <li>Lateral via SMB → <em>Windows Security/AD</em> + <em>firewall</em></li>
+  <li>C2 callback → <em>firewall + DNS</em></li>
+  <li>Dump credentials → <em>EDR + Windows Security</em></li>
+</ol>
+<p>If any step has <em>no</em> log source, that's a coverage gap to fix.</p>
+
+<h1 id="c5">Chapter 5 — Normalisation &amp; CIM</h1>
+
+<p>Different vendors send different field names. <strong>Common Information Model (CIM)</strong>
+in Splunk (or ECS in Elastic) maps everything to a shared schema. Without it,
+you'll have one rule for the firewall, one for the proxy, three for the EDRs.</p>
+
+<div class="diagram">
+            Vendor A             Vendor B             Vendor C
+          ┌───────────┐        ┌───────────┐        ┌───────────┐
+          │ srcip     │        │ src       │        │ source_ip │
+          │ dstip     │        │ dst       │        │ dest_ip   │
+          │ action    │        │ result    │        │ action    │
+          └───────────┘        └───────────┘        └───────────┘
+                  │                   │                   │
+                  ▼                   ▼                   ▼
+              ┌───────────────────────────────────────────┐
+              │   Common Information Model / ECS schema    │
+              │   src, dest, action, bytes_in, vendor_*
+              └───────────────────────────────────────────┘
+</div>
+
+<p>Splunk's <code>add-ons</code> do this per-vendor (Palo Alto Add-on,
+Microsoft Add-on, etc.) plus <code>SA-cim</code> to apply the model.</p>
+
+<h1 id="c6">Chapter 6 — Splunk SPL Cookbook</h1>
+
+<h3>Top Useful Searches</h3>
+<pre><code class="cmd">-- Top 50 busiest source IPs in last 24 h
+index=fwlog | top limit=50 src_ip
+
+-- All admin sign-ons outside business hours
+index=ad action=logon user_type=admin 
+| where date_hour&lt;8 OR date_hour&gt;18
+| stats count by user, src, _time
+
+-- PowerShell encoded command execution
+index=sysmon EventCode=1 Image="*powershell.exe" 
+  CommandLine="*-EncodedCommand*"
+
+-- DNS queries to suspicious TLDs in last hour
+index=dns | rex field=query "(?&lt;tld&gt;\.[a-z]+$)" 
+| where tld IN (".ru",".cn",".top",".xyz",".work")
+| stats count by src, query
+
+-- Failed logins followed by success (possible cred stuffing)
+index=auth action=failure 
+| streamstats current=f window=2 time_window=10m 
+| where next_action="success"
+
+-- Password spray detection
+index=auth action=failure 
+| bin _time span=5m 
+| stats dc(user) AS users count 
+| where users &gt; 10
+</code></pre>
+
+<h3>Useful SPL Operators</h3>
+<ul>
+  <li><code>stats count, dc(), values(), latest()</code> — aggregations.</li>
+  <li><code>eval</code> — new fields, math, conditionals.</li>
+  <li><code>rex</code> — regex field extraction.</li>
+  <li><code>lookup</code> — enrich with CSV or KV store.</li>
+  <li><code>transaction</code> — group events per session.</li>
+  <li><code>spath</code> — JSON navigation.</li>
+  <li><code>geostats</code> — geographic aggregations.</li>
+</ul>
+
+<div class="box success">
+<h3 style="margin-top:0">🎓 SPL Cheat Sheet (PDF)</h3>
+<p>Search "Splunk Quick Reference Guide" and pin it to every analyst's screen.
+Pair it with the <code>spl</code> command-line tool
+(<a href="https://github.com/splunk/spl">github.com/splunk/spl</a>).</p>
+</div>
+
+<h1 id="c7">Chapter 7 — Elastic KQL Recipes</h1>
+
+<pre><code class="cmd">-- All PowerShell network connections (process ↔ destination)
+event.category:"process" AND 
+  process.name:"powershell.exe" AND 
+  destination.port:*
+
+-- Unsigned DLLs loaded into LSASS (credential dumping precursor)
+event.code:"7" AND 
+  file.pe.authenticode_trusted:false AND
+  process.name:"lsass.exe"
+
+-- AWS ConsoleLogin without MFA
+event.dataset:"aws.cloudtrail" 
+  event.action:"ConsoleLogin" 
+  NOT user.mfa_used:*
+
+-- Azure PIM role activation by service principal
+event.dataset:"azure.activitylogs" 
+  operation:"MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE"
+  caller.type:"ServicePrincipal"
+
+-- Lateral movement — explicit credentials over SMB
+event.category:"process" AND 
+  process.command_line:*"*\svchost*"-k* AND 
+  NOT user.name:"SYSTEM" AND
+  host.os.family:"windows"
+</code></pre>
+
+<h1 id="c8">Chapter 8 — Wazuh Rules</h1>
+
+<p>Wazuh ships with ~3,800 rules out of the box. You author custom rules in
+<code>/var/ossec/etc/rules/local_rules.xml</code>.</p>
+
+<pre><code class="code">&lt;!-- Detect PowerShell encoded command --&gt;
+&lt;group name="powershell,"&gt;
+  &lt;rule id="100100" level="12"&gt;
+    &lt;if_sid&gt;91802&lt;/if_sid&gt;
+    &lt;field name="win.eventdata.commandLine"&gt;.*-e[ncodma]+[a-z]*\s[A-Za-z0-9+/=]{40,}.*&lt;/field&gt;
+    &lt;description&gt;PowerShell Encoded Command observed on $(win.eventdata.computer)&lt;/description&gt;
+    &lt;options&gt;alert_by_interval&gt;1m,suppress&lt;/options&gt;
+  &lt;/rule&gt;
+&lt;/group&gt;
+
+&lt;!-- Detected Mimikatz indicators --&gt;
+&lt;group name="credential_access,"&gt;
+  &lt;rule id="100110" level="13"&gt;
+    &lt;if_sid&gt;60010&lt;/if_sid&gt;
+    &lt;field name="win.eventdata.image"&gt;.*mimikatz\.exe.*&lt;/field&gt;
+    &lt;description&gt;Possible Mimikatz execution on $(win.eventdata.computer)&lt;/description&gt;
+  &lt;/rule&gt;
+&lt;/group&gt;
+
+&lt;!-- Mimikatz sekurlsa logon-passwords event log --&gt;
+&lt;rule id="100111" level="13"&gt;
+  &lt;if_group&gt;windows&lt;/if_group&gt;
+  &lt;field name="win.system.eventID"&gt;4688&lt;/field&gt;
+  &lt;field name="win.eventdata.commandLine"&gt;.*sekurlsa::logonpasswords.*&lt;/field&gt;
+  &lt;description&gt;sekurlsa::logonpasswords command observed - Lsass dump likely&lt;/description&gt;
+&lt;/rule&gt;
+</code></pre>
+
+<h3>Custom Decoders</h3>
+<pre><code class="code">&lt;!-- /var/ossec/etc/decoders/local_decoder.xml --&gt;
+&lt;decoder name="custom-phish-reporter"&gt;
+  &lt;program_name&gt;phish-report&lt;/program_name&gt;
+&lt;/decoder&gt;
+&lt;decoder name="custom-phish-reporter-fields"&gt;
+  &lt;parent&gt;custom-phish-reporter&lt;/parent&gt;
+  &lt;regex&gt;^sender=(\S+) recipient=(\S+) subject=(\S+) verdict=(\S+)$&lt;/regex&gt;
+  &lt;order&gt;sender, recipient, subject, verdict&lt;/order&gt;
+&lt;/decoder&gt;
+</code></pre>
+
+<h1 id="c9">Chapter 9 — Data Retention &amp; Tiering</h1>
+
+<p>Storage tiering balances cost vs. search-ability. A typical Splunk layout:</p>
+
+<table>
+<thead>
+<tr><th>Tier</th><th>Storage</th><th>Retain</th><th>Speed</th></tr>
+</thead>
+<tbody>
+<tr><td>Hot</td><td>Local SSD</td><td>30 days</td><td>Sub-second</td></tr>
+<tr><td>Warm</td><td>Local HDD</td><td>90-180 days</td><td>Seconds</td></tr>
+<tr><td>Cold</td><td>S3 + Glacier</td><td>1-7 years</td><td>Minutes</td></tr>
+</tbody>
+</table>
+
+<p>Minimum compliance retention per framework:</p>
+<ul>
+  <li><strong>PCI-DSS</strong>: 1 year online, immediately available for last 90 days.</li>
+  <li><strong>HIPAA</strong>: 6 years.</li>
+  <li><strong>SOC2</strong>: 1 year.</li>
+  <li><strong>ISO 27001</strong>: depends on data class.</li>
+  <li><strong>GDPR</strong>: minimum necessary; align with privacy.</li>
+</ul>
+
+<div class="box warn">
+<h3 style="margin-top:0">⚠ Common Mistake</h3>
+<p>Don't store <em>all</em> hot. Filter at ingest. Below is a useful calculation:</p>
+
+<pre><code class="cmd">-- Example ingest filter (Splunk)
+[monitor:///var/log/nginx/*.log]
+sourcetype = nginx
+INDEXED_FIELDS = host,sourcetype,_time,clientip,status
+-- Suppress CSRF noise
+TRANSFORMS-null = drop-bot-traffic
+</code></pre>
+</div>
+
+<h1 id="c10">Chapter 10 — Tuning the SIEM</h1>
+
+<p>A noisy SIEM = alert fatigue = missed incidents. Tuning cycle should be every
+2 weeks.</p>
+
+<h3>Tuning Step-by-Step</h3>
+<ol>
+  <li><strong>Inventory rules firing &gt; 50/day</strong> — these are the noise culprits.</li>
+  <li><strong>Bucket by FP rate</strong> — keep &lt; 5%, suppress &gt; 50%.</li>
+  <li><strong>Add context filters</strong> — exclude scanner IPs, exclude test accounts.</li>
+  <li><strong>Re-test in staging</strong> — don't break detection during tuning.</li>
+  <li><strong>Track delta</strong> — alert volume reduction goal: 20%/quarter.</li>
+</ol>
+
+<h3>Tuning Decision Tree</h3>
+<div class="diagram">
+           ┌───────────────┐
+           │ Alert fired?  │
+           └──────┬────────┘
+                  │ yes
+                  ▼
+           ┌───────────────┐
+           │ TP, FP, or    │
+           │ Benign-True?  │
+           └─┬─────────┬───┘
+             │         │
+             ▼         ▼
+         ┌───────┐  ┌──────────────┐
+         │ TP    │  │ FP / BT      │
+         │ Keep  │  │ Tune!        │
+         │ AS IS │  │              │
+         └───────┘  └──────┬───────┘
+                            │
+                            ▼
+                  ┌──────────────────┐
+                  │ Suppress? Scope? │
+                  │ Threshold? Tune? │
+                  └──────┬─────┬─────┘
+                         │     │
+                         ▼     ▼
+                       Yes    No
+                       │      │
+                       ▼      ▼
+                  Suppress   Disable
+                            (last resort)
+</div>
+
+<h3>Common Tuning Shortcuts</h3>
+<pre><code class="cmd">-- Splunk — suppress noise from a specific user for 30 min
+index=* user=jira-service-account 
+| transaction maxspan=30m 
+| where closed_txn=1
+
+-- Elastic — drop 4xx web logs older than 30 days at ingest
+processors:
+- drop_fields:
+    when: 
+      context: http.response.status_code
+      regex: "[4-5][0-9][0-9]"
+    ttl: 30d
+
+-- Wazuh — globally suppress unless at least one level 12 rule fires
+&lt;options&gt;alert_by_interval&gt;30m,min_alert_level&gt;11&lt;/options&gt;
+</code></pre>
+
+<h1>📌 Recap &amp; Next Reading</h1>
+<ul class="checklist">
+  <li>Build coverage matrix before tuning; otherwise you tune blind.</li>
+  <li>Normalise to CIM / ECS so one rule covers many vendors.</li>
+  <li>SPL / KQL mastery is non-negotiable — pick 30 searches you run weekly and drill.</li>
+  <li>Retention tiering cuts cost by 60-80% without losing audit.</li>
+  <li>Tune every 2 weeks; chart FPR per rule.</li>
+</ul>
+
+<p>Next → <a href="part3-detection.html">Part 3 — Detection Engineering</a>.</p>
+
+</main>
+
+<nav class="next-prev">
+<a href="part1-foundations.html" class="prev">⬅ Part 1</a>
+<a href="part3-detection.html" class="next">Part 3 — Detection Engineering</a>
+</nav>
+
+</body>
+</html>

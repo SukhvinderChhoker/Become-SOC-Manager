@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SOC Tool Buyer's Guide 2026</title>
+<link rel="stylesheet" href="chapters/style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="index.html">🏠 Home</a> &rsaquo; <strong>Tool Buyer's Guide</strong>
+</nav>
+
+<header class="part-header">
+<h1>🛒 SOC Tool Buyer's Guide (2026 Edition)</h1>
+<p class="subtitle">Stakeholders, RFP, evaluation, scoring, contract red-lines, and deployment sequencing.
+Save ~6 months of evaluation effort.</p>
+</header>
+
+<main>
+
+<h1>1 · Stakeholder Map</h1>
+
+<p>Buying SOC tooling is a cross-functional decision. Engage executives early or you will face a hostile CIO in year 2.</p>
+
+<div class="diagram">
+SOC LEAD ←———— architecture / coverage decisions
+  &nbsp;  ↓
+ANALYST  ←———— usability / training / cultural fit
+  &nbsp;  ↓
+IT OPS   ←———— infra footprint / hardware / network / power
+  &nbsp;  ↓
+IAM      ←———— SSO / SCIM / roles
+  &nbsp;  ↓
+CISO     ←———— strategic vision, budget owner, ESC sign-off
+  &nbsp;  ↓
+AUDIT / LEGAL ←———— data residency, retention, BAA clauses
+</div>
+
+<h1>2 · RFP — Required Sections</h1>
+
+<p>When evaluating 3-5 vendors, every RFP must answer:</p>
+<ol>
+  <li><strong>Volume profile</strong>: events/sec at ingest, peaks, distinct sources.</li>
+  <li><strong>Data residency</strong>: which regions? sub-processor list?</li>
+  <li><strong>Retain tier rules</strong>: hot/warm/cold/long term per data class.</li>
+  <li><strong>Roles needed</strong>: which SOC profiles will use it.</li>
+  <li><strong>Integrations</strong>: 5 must-have connectors, 5 nice-to-have.</li>
+  <li><strong>Tenancy</strong>: tenancy model, RBAC granularities, Just-in-Time access.</li>
+  <li><strong>Detection authoring</strong>: rule formats (Sigma, YARA, KQL, SPL, DSL, native).</li>
+  <li><strong>ML / anomaly capabilities</strong>: UEBA baseline days, false-positive spec.</li>
+  <li><strong>SOAR capability</strong>: built-in or partner-only.</li>
+  <li><strong>Pricing</strong>: per GB ingested or per host or per FTE or a hybrid?</li>
+  <li><strong>Compliance posture</strong>: SOC2 Type II + ISO27001 + relevant regional.</li>
+  <li><strong>Support</strong>: response SLA, severity classification, named CSM.</li>
+  <li><strong>Migration plan</strong>: dual-running days, data conversion, exporter.</li>
+</ol>
+
+<h1>3 · SIEM Evaluation Matrix</h1>
+
+<table class="matrix">
+<thead>
+<tr><th>Vendor</th><th>Strengths</th><th>Watch-outs</th><th>Indicative $/GB</th></tr>
+</thead>
+<tbody>
+<tr><td>Splunk Enterprise / Cloud</td><td>Massive query power, ESCU library, market mature, SOAR built-in</td><td>Costly at high ingest, vendor lock-in, often "Cyclops" for small SOCs</td><td>$1500-4500/GB/yr (Enterprise) ~$200 cumulative in Cloud</td></tr>
+<tr><td>Elastic Security</td><td>Open code, fast search, generous on-prem, strong w/Detection Engines</td><td>Requires skill to tune, bigger storage footprint, signal-noise tuning hard</td><td>$0 + hardware/cloud cost; Platinum ~$10K/yr</td></tr>
+<tr><td>Microsoft Sentinel</td><td>Tied to Azure, MITRE-aligned, native AI/UEBA</td><td>Cost surprises in log analytics, table MUX discipline required</td><td>$ per GB; often $200-400/GB after PE</td></tr>
+<tr><td>Wazuh</td><td>Free, OSS, file integrity, host IDS</td><td>DIY operations, scaling to thousands of hosts can be slow; limited correlation engine</td><td>OSS free; enterprise support ~$120/host/yr</td></tr>
+<tr><td>IBM QRadar</td><td>Mature, analytics depth, on-prem option, strong compliance footprint</td><td>Complex UI for newcomers; high memory footprint; new CVE problems</td><td>$$$/year, per EPS licence block</td></tr>
+<tr><td>Sumo Logic</td><td>Cloud-native, fluid ingest, friendly UX</td><td>SIEM-bolted feel, weaker correlation</td><td>$ per GB credits</td></tr>
+<tr><td>Securonix</td><td>UEBA native, multi-tenancy</td><td>Niche supporting ecosystem</td><td>Per-user</td></tr>
+<tr><td>Devo</td><td>Massive ingest cloud</td><td>Detection at scale remains hurdle</td><td>Per-GB</td></tr>
+</tbody>
+</table>
+
+<h1>4 · EDR/XDR Evaluation</h1>
+
+<table class="matrix">
+<thead>
+<tr><th>Vendor</th><th>OS coverage</th><th>Native Roll-out</th><th>Cloud Assist</th><th>Price $/host/yr</th></tr>
+</thead>
+<tbody>
+<tr><td>Microsoft Defender for Endpoint</td><td>Win/Mac/Linux</td><td>Sensor-light</td><td>Built into MDE</td><td>$50-60 (P2)</td></tr>
+<tr><td>CrowdStrike Falcon</td><td>Win/Mac/Linux/Container</td><td>Agent simple, detection depth</td><td>Falcon Complete managed option</td><td>$80-180</td></tr>
+<tr><td>SentinelOne Singularity</td><td>Win/Mac/Linux</td><td>Strong AI/on-prem analysers</td><td>Ranger for network visibility</td><td>$60-130</td></tr>
+<tr><td>Trend Vision One</td><td>Win/Mac/Linux</td><td>Mature; layered</td><td>Trend cloud ML</td><td>$50-100</td></tr>
+<tr><td>Palo Alto Cortex XDR</td><td>Win/Mac/Linux</td><td>Cortex XSIAM-style join query</td><td>Powerful but wants Cortex data</td><td>$90-180</td></tr>
+<tr><td>Elastic Defend</td><td>Win/Mac/Linux</td><td>Open-source agent</td><td>Tied to Elastic SIEM</td><td>Free + Platinum</td></tr>
+</tbody>
+</table>
+
+<h1>5 · Pricing Patterns</h1>
+
+<ol>
+  <li><strong>Per-GB ingestion</strong>: Splunk Cloud, Sentinel, Sumo. Works when pipeline is mature.</li>
+  <li><strong>Per-host subscription</strong>: CrowdStrike, MDE, SentinelOne. Easier budget mental model.</li>
+  <li><strong>Per-event/second</strong>: QRadar, LogRhythm legacy. Old model.</li>
+  <li><strong>Per-user</strong>: Securonix, some suites for identity-heavy orgs.</li>
+  <li><strong>Bundled HPE/MS license</strong>: Microsoft Suite brings-in Defender+Entra+Purview.</li>
+  <li><strong>Per-FTE (MSSP model)</strong>: Gen MSSP every $$-ish.</li>
+</ol>
+
+<div class="box tip">
+<h3 style="margin-top:0">🧮 Quick Cost Model</h3>
+<p>Spend = sum of (events × cost-per-event) across sources. Start with these goldilocks baselines:</p>
+<ul>
+  <li>EDR: $80/host/year</li>
+  <li>SIEM ingest: $0.10-$0.30 per GB ingested (median)</li>
+  <li>SOAR executions: 50-100K free per year for leading tools, then $0.05/run</li>
+  <li>Threat intel feed: $20K-$80K/yr for quality commercial</li>
+</ul>
+</div>
+
+<h1>6 · Contract Red Lines</h1>
+
+<p>Always include in vendor MSA or order form:</p>
+
+<ul>
+  <li><strong>Data ownership</strong>: customer owns ingested content; vendor will not mine it for model training.</li>
+  <li><strong>Sub-processors</strong>: list, plus 30-day notice for additions (mirrors GDPR).</li>
+  <li><strong>SLAs</strong>: uptime per region, latency, support response severity.</li>
+  <li><strong>Termination for convenience</strong>: 30-90 day, with data export in machine-readable form.</li>
+  <li><strong>Penetration test</strong>: vendor must share annual pen-test summary letter.</li>
+  <li><strong>Audit logs</strong>: vendor's own platform access logs available on demand.</li>
+  <li><strong>Security certifications</strong>: SOC2 Type II + ISO27001 + regional (PCI DSS for SIEM if PCI-scope, HIPAA coverage if healthcare).</li>
+  <li><strong>Insurance</strong>: minimum cyber-liability $5M; errors-and-omissions $2M.</li>
+  <li><strong>Compelled disclosure</strong>: vendor notifies customer of any compulsory data disclosure, allows challenge where lawful.</li>
+  <li><strong>Regional data residency</strong>: explicit clause for in-country storage and processing.</li>
+</ul>
+
+<h1>7 · Evaluation Methodology</h1>
+
+<p>Use a 3-round scoring approach.</p>
+
+<h3>Round 1 — Lab (1 week per vendor)</h3>
+<ol>
+  <li>BOTS v3 data set replay.</li>
+  <li>Three questions: "How many distinct techniques detected?", "How many FP%", "How long to first detection from CVE disclosure?"</li>
+  <li>Use these as initial filters.</li>
+</ol>
+
+<h3>Round 2 — POC (4 weeks)</h3>
+<ol>
+  <li>50 sources ingest from production sample.</li>
+  <li>8-10 detection rules customised.</li>
+  <li>Run 3 tabletop exercises.</li>
+  <li>Capture analyst experience feedback.</li>
+</ol>
+
+<h3>Round 3 — Reference (2 weeks)</h3>
+<ol>
+  <li>Three reference calls with same-industry peers.</li>
+  <li>Check migration exit-costs (would we be stuck?).</li>
+  <li>Beat the vendor on every multi-year clause.</li>
+</ol>
+
+<h1>8 · Decision Matrix Scoring</h1>
+
+<table class="matrix">
+<thead>
+<tr><th>Criteria</th><th>Weight</th><th>V1</th><th>V2</th><th>V3</th></tr>
+</thead>
+<tbody>
+<tr><td>Detection depth</td><td>25%</td><td>8</td><td>7</td><td>6</td></tr>
+<tr><td>SOC analyst usability</td><td>20%</td><td>9</td><td>5</td><td>7</td></tr>
+<tr><td>3-yr TCO</td><td>20%</td><td>5</td><td>7</td><td>9</td></tr>
+<tr><td>Integration breadth</td><td>15%</td><td>8</td><td>9</td><td>5</td></tr>
+<tr><td>Cloud-native + futureproof</td><td>10%</td><td>7</td><td>9</td><td>7</td></tr>
+<tr><td>Support quality</td><td>10%</td><td>8</td><td>6</td><td>8</td></tr>
+</tbody>
+</table>
+
+<p>Sums weighted, ranks. Numbers must come from the POC and reference chats, not marketing decks.</p>
+
+<h1>9 · Migration Plan</h1>
+
+<p>From a legacy SIEM:</p>
+<ol>
+  <li><strong>Inventory</strong>: scripts, parsers, dashboards, alerts, RBAC.</li>
+  <li><strong>Translate</strong>: SPL → KQL/SPL-flavor. Use Translation Toolkit if available.</li>
+  <li><strong>Dual-run</strong>: forward same events to both systems, compare detection parity.</li>
+  <li><strong>Gap analysis</strong>: list missing alerts; rebuild.</li>
+  <li><strong>Cutover</strong>: bring new into "primary", keep old run for 90 days for fallback.</li>
+  <li><strong>Offboard</strong>: data export, certificate-of-destruction.</li>
+</ol>
+
+<h1>10 · Hidden Costs</h1>
+
+<p>Watch these!</p>
+
+<ul>
+  <li><strong>Implementation services</strong>: 30-40% of licence fee, often cash extra.</li>
+  <li><strong>Hardware / cloud</strong>: not bundled if on-prem.</li>
+  <li><strong>Premium support</strong>: 15-20% of licence fee, fast SLA.</li>
+  <li><strong>Partner-trained staff</strong>: ramp cost, half-a-year of senior consulting.</li>
+  <li><strong>Integration services</strong>: every connector ~$20-50K.</li>
+  <li><strong>Replacement during POC</strong>: re-install fees.</li>
+</ul>
+
+<h1>11 · Buying for an MSSP vs In-House</h1>
+
+<div class="two-col-grid">
+<div>
+<h3 style="margin-top:0">MSSP</h3>
+<ul>
+  <li>Multi-tenancy mandatory.</li>
+  <li>BYOIP for client traffic segregation.</li>
+  <li>Tenant-aware detections.</li>
+  <li>Per-client RBAC.</li>
+</ul>
+</div>
+<div>
+<h3 style="margin-top:0">In-House</h3>
+<ul>
+  <li>Single-tenant; simpler licensing.</li>
+  <li>Deeper integration with internal ITSM/CI.</li>
+  <li>Custom sensors allowed.</li>
+  <li>More flexible data classes.</li>
+</ul>
+</div>
+</div>
+
+<h1>12 · Selecting SOAR</h1>
+
+<table class="matrix">
+<thead>
+<tr><th>Tool</th><th>Visual Authoring</th><th>Code Authoring</th><th>Multi-tenant</th><th>Best For</th></tr>
+</thead>
+<tbody>
+<tr><td>Splunk SOAR</td><td>Visual Playbook Editor</td><td>Python</td><td>Yes</td><td>Splunk-heavy shops</td></tr>
+<tr><td>Tines</td><td>Story (drag-drop)</td><td>Events + Templates</td><td>Limited</td><td>Fast dev, lean team</td></tr>
+<tr><td>XSOAR (Palo Alto)</td><td>Visual Playbook</td><td>YAML + Python</td><td>Yes</td><td>Large enterprises, MSSP</td></tr>
+<tr><td>Shuffle</td><td>Drag-drop</td><td>Python workflows</td><td>OSS</td><td>Smaller SOCs</td></tr>
+<tr><td>n8n</td><td>Workflow node</td><td>JS function node</td><td>Self-host</td><td>Anything beyond sec</td></tr>
+</tbody>
+</table>
+
+<h1>13 · Free / Open Trials</h1>
+
+<ul>
+  <li>Wazuh 4.x OSS: lab forever.</li>
+  <li>Elastic Security: 14-day free trial after.</li>
+  <li>Splunk Free: 500 MB/day.</li>
+  <li>MISP OSS: install on prem.</li>
+  <li>OpenCTI OSS: install on prem/docker.</li>
+  <li>Atomic Red Team: free for detection testing.</li>
+</ul>
+
+<h1>14 · Decision Recorded Template</h1>
+
+<pre><code class="code">DEPLOYMENT DECISION MEMO
+========================
+Tool: 
+Vendor:
+Date:
+Cross-functional reviewers: SOC, IAM, IT Ops, CISO, Legal, Finance
+
+Alternatives:
+1.
+2.
+3.
+
+Score (0–10 each):
+Detection depth: ___
+Analyst usability: ___
+3-yr TCO (US$K): ___
+Integration breadth: ___
+Cloud + futureproof: ___
+Support quality: ___
+Compliance posture: ___
+
+Total weighted: ___
+
+Recommendation: Deploy / Trial / Defer / Reject
+
+Key clauses negotiated: data residency, termination, sub-processors
+
+Signed:
+</code></pre>
+
+<h1>15 · Detailed Vendor Profiles</h1>
+
+<h3>Splunk — Nuclear-grade SIEM</h3>
+<p>Best fits: large SOCs with mature SPL knowledge, need for full-text-heavy search, governable; on-prem heavy industries; Federal.</p>
+<p>Watch: cost grows non-linearly with volume; needs a Splunk SME on staff.</p>
+<p>Pricing: by GB ingested or work-load units in cloud; ~$1500-4500/GB/yr Enterprise tier.</p>
+
+<h3>Microsoft Sentinel — Native to Azure</h3>
+<p>Best fits: Azure-heavy orgs, MDE customers, want tight integration with Entra ID.</p>
+<p>Watch: cost surprises via log analytics AU consumption; table MUX overhead.</p>
+<p>Pricing: per GB after PE reduction; ~$200-400/GB effective.</p>
+
+<h3>Elastic Security — Open data + detection engine</h3>
+<p>Best fits: data-heavy shops, flexible use, want OSS code, ML on-prem.</p>
+<p>Watch: requires serious skill to tune; storage costs grow with retention; signal v detection space complex.</p>
+<p>Pricing: free OSS, Platinum tier ~$10K-30K/yr per cluster.</p>
+
+<h3>Wazuh — OSS SIEM + HIDS</h3>
+<p>Best fits: budget-conscious orgs, smaller SOCs, hybrid environments.</p>
+<p>Watch: scale-out for &gt;10K hosts gets complex; correlation engine limited.</p>
+<p>Pricing: OSS free; commercial support ~$120/host/yr.</p>
+
+<h3>IBM QRadar — Mature enterprise</h3>
+<p>Best fits: on-prem preference, complex analytics use, large existing install base.</p>
+<p>Watch: UI dated; memory footprint significant; recent CVEs mean ops review.</p>
+<p>Pricing: per EPS block + apps; mid six-figures for typical install.</p>
+
+<h3>Securonix — UEBA-first SIEM</h3>
+<p>Best fits: identity-threat detection, multi-tenant MSSP, snowflake data lakes.</p>
+<p>Watch: niche ecosystem; some routes are still catch-up.</p>
+<p>Pricing: per user / per entity.</p>
+
+<h3>Devo — High-ingest cloud</h3>
+<p>Best fits: network-bound telco / cloud providers, ingest dominated by network flow.</p>
+<p>Watch: detection depth behind competitors.</p>
+<p>Pricing: per GB tier.</p>
+
+<h1>16 · EDR/XDR Deep Profiles</h1>
+
+<h3>CrowdStrike Falcon</h3>
+<ul>
+  <li>Strength: lightweight agent, deep behavioural ML, on-host query.</li>
+  <li>Best fit: enterprise with cloud-first strategy.</li>
+  <li>Watch: cost escalates with module selection; +modules = +cost.</li>
+</ul>
+
+<h3>SentinelOne Singularity</h3>
+<ul>
+  <li>Strength: on-host ML, network Ranger option, autonomous response.</li>
+  <li>Best fit: organisations wanting strong autonomous block; OT-aware shops.</li>
+  <li>Watch: risk of false positives on autonomous block; tune carefully.</li>
+</ul>
+
+<h3>Microsoft Defender for Endpoint</h3>
+<ul>
+  <li>Strength: deepest OS integration in Windows; included for Entra+P1 holders.</li>
+  <li>Best fit: Microsoft 365 shops.</li>
+  <li>Watch: less feature coverage on Linux/macOS than competitors.</li>
+</ul>
+
+<h3>Palo Alto Cortex XDR</h3>
+<ul>
+  <li>Strength: data lake + Cortex XSIAM analytical layer.</li>
+  <li>Best fit: very large network; need to unify NGFW data.</li>
+  <li>Watch: complex to consolidate; long sales.</li>
+</ul>
+
+<h3>Elastic Defend</h3>
+<ul>
+  <li>Strength: open source agent tight with Elastic SIEM.</li>
+  <li>Best fit: shops already running Elastic stack.</li>
+  <li>Watch: smaller install base; behaviour rules less mature.</li>
+</ul>
+
+<h1>17 · Cloud Native SIEM Options</h1>
+<ul>
+  <li><strong>Panther</strong> — security-as-code via Python detection.</li>
+  <li><strong>Sumo Logic</strong> — flexible ingest, decent ML.</li>
+  <li><strong>Datadog Cloud SIEM</strong> — tight if already a Datadog customer.</li>
+  <li><strong>Chronicle (Google)</strong> — strong UI, strong UEBA.</li>
+  <li><strong>Falcon LogScale (CrowdStrike)</strong> — high-perf log at scale.</li>
+</ul>
+
+<h1>18 · SOAR Deep Profiles</h1>
+
+<h3>Splunk SOAR (Phantom)</h3>
+<ul>
+  <li>Strength: 350+ apps, MLB-rich, strong proc forensics.</li>
+  <li>Best fit: Splunk-heavy orgs, on-prem-friendly.</li>
+  <li>Watch: cost grows per playbook execution.</li>
+</ul>
+
+<h3>Tines</h3>
+<ul>
+  <li>Strength: clean UI, low-code, fast iteration.</li>
+  <li>Best fit: lean SOC; quick ROI.</li>
+  <li>Watch: limited multi-tenant.</li>
+</ul>
+
+<h3>XSOAR (Cortex)</h3>
+<ul>
+  <li>Strength: deep playbooks; market pack library; tight with XDR.</li>
+  <li>Best fit: large enterprise + MSSPs.</li>
+  <li>Watch: surge licensing needed for big deployments.</li>
+</ul>
+
+<h3>Shuffle</h3>
+<ul>
+  <li>Strength: open-source; visual editor.</li>
+  <li>Best fit: smaller SOCs; budget-conscious.</li>
+  <li>Watch: maintenance + community-driven.</li>
+</ul>
+
+<h1>19 · Network Detection Vendors</h1>
+<ul>
+  <li><strong>ExtraHop Reveal(x)</strong> — east-west, encrypted-traffic analytics.</li>
+  <li><strong>Darktrace</strong> — ML anomaly-then-response (also contested).</li>
+  <li><strong>Vectra AI</strong> — strong on AWS/Azure network + identity.</li>
+  <li><strong>Corelight</strong> — Zeek-based.</li>
+  <li><strong>IronNet Cybersecurity</strong> — collective defence.</li>
+</ul>
+
+<h1>20 · Evaluating Performance</h1>
+
+<p>What to look at in POC period:</p>
+
+<ol>
+  <li><strong>Indexing latency</strong> &mdash; event ingested to searchable.</li>
+  <li><strong>Search latency</strong> &mdash; typical query seconds at P99.</li>
+  <li><strong>Detection throughput</strong> &mdash; rules evaluated / sec.</li>
+  <li><strong>Alert noise floor</strong> &mdash; alerts per 1M events.</li>
+  <li><strong>Upgrade downtime</strong> &mdash; quarterly patch cycles.</li>
+</ol>
+
+<h1>21 · Exit Strategy</h1>
+<ul>
+  <li>Negotiate data export format (CSV, JSON, parquet).</li>
+  <li>Negotiate detection-rule translation services.</li>
+  <li>Negotiate 90-day dual-run licence at termination.</li>
+  <li>Maintain a translation library of your own (Sigma).</li>
+</ul>
+
+<h1>22 · Sample Buyer References (Q&A)</h1>
+
+<p>When calling 3 reference customers of a vendor, ask:</p>
+<ol>
+  <li>What problem did the tool solve that you couldn't with your last one?</li>
+  <li>How often did you engage support during your first 90 days?</li>
+  <li>What's an annoyance you live with?</li>
+  <li>Would you buy it again? Why or why not?</li>
+  <li>Has the vendor ever retroactively changed pricing?</li>
+</ol>
+
+<h1>23 · Cost Calculator (illustrative)</h1>
+
+<p>Use this simple model:</p>
+<pre><code class="code">annual_tco = licence + ingest_gb*cost_per_gb +
+              fte_consulting_days*day_rate +
+              infra + maintenance + integrations
+</code></pre>
+
+<p>Across 3 years, infra + integrations can dwarf licence.</p>
+
+</main>
+
+<nav class="next-prev">
+<a href="SOC-Detection-Cookbook.html" class="prev">⬅ Detection Cookbook</a>
+<a href="SOC-Manager-Workbook.html" class="next">Manager Workbook</a>
+</nav>
+
+</body>
+</html>

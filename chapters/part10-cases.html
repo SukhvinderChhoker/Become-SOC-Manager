@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Part 10 — Real-World Breach Case Scenarios</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="../index.html">🏠 Home</a> &rsaquo; <strong>Part 10 — Real Case Scenarios</strong>
+</nav>
+
+<header class="part-header">
+<h1>Part 10 — Real-World Breach Case Scenarios</h1>
+<p class="subtitle">Each case shows the kill chain, what the SOC could have
+caught, and the improvement that should have followed. The 12 real incidents
+we revisit are the blueprint for your detection coverage.</p>
+
+<div class="chapters">
+<a href="#c1"><span class="ch-num">1</span> Reading These Cases</a>
+<a href="#c2"><span class="ch-num">2</span> SolarWinds SUNBURST (2020)</a>
+<a href="#c3"><span class="ch-num">3</span> Marriott/Starwood (2018)</a>
+<a href="#c4"><span class="ch-num">4</span> Capital One (2019)</a>
+<a href="#c5"><span class="ch-num">5</span> Colonial Pipeline (2021)</a>
+<a href="#c6"><span class="ch-num">6</span> Log4Shell (2021)</a>
+<a href="#c7"><span class="ch-num">7</span> Hafnium / MS Exchange (2021)</a>
+<a href="#c8"><span class="ch-num">8</span> NotPetya / Maersk (2017)</a>
+<a href="#c9"><span class="ch-num">9</span> Target Retail Breach (2013)</a>
+<a href="#c10"><span class="ch-num">10</span> Equifax (2017)</a>
+<a href="#c11"><span class="ch-num">11</span> Uber / Twilio / Okta (2022)</a>
+<a href="#c12"><span class="ch-num">12</span> MOVEit / Cl0p (2023)</a>
+<a href="#c13"><span class="ch-num">13</span> MGM / Caesars Ransomware (2023)</a>
+<a href="#c14"><span class="ch-num">14</span> Detection Improvement Backlog</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="c1">Chapter 1 — Reading These Cases</h1>
+
+<p>Each scenario follows the same template:</p>
+<ol>
+  <li><strong>What happened</strong> — short summary.</li>
+  <li><strong>Timeline</strong> — kill-chain reconstruction.</li>
+  <li><strong>What the SOC could have seen</strong> — alert hooks sitting in your logs.</li>
+  <li><strong>Required detection rule / response</strong> — what should be in your playbook.</li>
+  <li><strong>Lessons for SOC Manager</strong> — staff, budget, process.</li>
+</ol>
+
+<div class="box warn">
+<h3 style="margin-top:0">⚠ Why You Should Read This Case-By-Case</h3>
+<p>Most SOCs lack $ &amp; tools to have prevented these mega-incidents.
+But each one leaves behind rock-solid detection ideas that work even on a
+small SOC. Treat this part as a <strong>detection backlog generator</strong>.</p>
+</div>
+
+<h1 id="c2">Chapter 2 — SolarWinds SUNBURST (2020)</h1>
+
+<p>Supply-chain compromise: attackers inserted SUNBURST backdoor into SolarWinds
+Orion build pipeline. ~18 000 customers installed the trojanised update.</p>
+
+<h3>Kill Chain (Reconstructed)</h3>
+<ol>
+  <li><strong>Initial access</strong>: supply chain compromise (no malware on victim).</li>
+  <li><strong>Execution</strong>: SUNBURST sleeps up to 2 weeks, then runs beacon.</li>
+  <li><strong>Discovery</strong>: target named services (Azure, VMware, Intel).</li>
+  <li><strong>Credential access</strong>: impersonation through SAML token theft.</li>
+  <li><strong>Lateral movement</strong>: AD reconnaissance, privilege escalation.</li>
+  <li><strong>Exfiltration</strong>: DNS-tunnelled C2 over HTTPS.</li>
+  <li><strong>Impact</strong>: data theft of US Treasury emails etc.</li>
+</ol>
+
+<h3>What the SOC Should See</h3>
+<ul>
+  <li>DNS queries with high-entropy subdomains (≤ 16 chars) at regular intervals.</li>
+  <li>New service with <code>SvcSolarWinds.BusinessLayerHost</code> running on VICTIM hosts.</li>
+  <li>SAML token MIME anomalies / ForgeOk certificate thumbprint = mimic.</li>
+  <li>Lateral AD modifications on assets running Orion.</li>
+</ul>
+
+<h3>Required Detection / Response</h3>
+<pre><code class="cmd">-- Hunting DNS beaconing from Orion servers
+index=dns src_ip IN (solarwinds_orion_hosts)
+| eval len=len(query), ent=entropy(query)
+| where len&gt;30 AND ent&gt;4
+| stats count by src, query, query_len, query_entropy
+| where count&gt;50
+</code></pre>
+
+<table>
+<thead>
+<tr><th>TTP</th><th>Detection Tactic</th></tr>
+</thead>
+<tbody>
+<tr><td>T1195.002 Compromise Software Supply Chain</td><td>Vendor risk register + signed artefacts</td></tr>
+<tr><td>T1071.004 DNS C2</td><td>High-entropy domain hunt</td></tr>
+<tr><td>T1550.003 Pass-the-Ticket</td><td>SAML token anomaly</td></tr>
+<tr><td>T1087 Account Discovery (AD)</td><td>AD reconnaissance spike</td></tr>
+</tbody>
+</table>
+
+<h3>SOC Manager Takeaways</h3>
+<ul>
+  <li><strong>Vendor inventory</strong>: know each critical vendor's supply-chain risk.</li>
+  <li><strong>Outbound DNS</strong>: anomaly-detection on DNS is non-negotiable.</li>
+  <li><strong>SAML monitoring</strong>: token-replay patterns usually appear in logs.</li>
+  <li><strong>Tabletop twist</strong>: exercise a "trusted vendor compromised" scenario.</li>
+</ul>
+
+<h1 id="c3">Chapter 3 — Marriott/Starwood (2018)</h1>
+
+<p>Starwood reservations DB was compromised in 2014; breach discovered in 2018.
+339 M records of guest data exfiltrated. Attack attributed to Chinese APT.</p>
+
+<h3>Kill Chain</h3>
+<ol>
+  <li>Initial access via remote-im RAT (targeted phishing).</li>
+  <li>Mimikatz to dump credentials from Starwood DC.</li>
+  <li>Lateral to back-office + reservation systems.</li>
+  <li>WebShell in IIS for persistence.</li>
+  <li>Encrypted C2 to attacker IP pool.</li>
+</ol>
+
+<h3>What SOC Should Have Seen</h3>
+<ul>
+  <li>EWS-out/ImplantAgent escalating in DC</li>
+  <li>Mimikatz strings in EDR scans of DCs</li>
+  <li>WebShell artefacts in IIS logs (system32\config file enumerations)</li>
+  <li>Outbound C2 from reservation DB server</li>
+</ul>
+
+<table>
+<thead>
+<tr><th>TTP</th><th>Detection</th></tr>
+</thead>
+<tbody>
+<tr><td>T1059.003 cmd.exe spawned by WinWord</td><td>SPL: parent=word.exe child=cmd.exe</td></tr>
+<tr><td>T1003 OS Credential Dumping</td><td>Sysmon 10 on lsass.exe</td></tr>
+<tr><td>T1505.003 WebShell</td><td>IIS temp file pattern detection</td></tr>
+<tr><td>T1071 C2</td><td>Outbound + DNS pattern hunt</td></tr>
+</tbody>
+</table>
+
+<h3>Lessons</h3>
+<ul>
+  <li><strong>EDR on DC mandatory</strong>. Period.</li>
+  <li><strong>WebShell hunting</strong> part of elevated monitoring.</li>
+  <li><strong>Inventory across merged entities</strong> during M&amp;A.</li>
+</ul>
+
+<h1 id="c4">Chapter 4 — Capital One (2019)</h1>
+
+<p>SRE misconfigured WAF on AWS, IAM credential leaked via SSRF. 100 M credit
+applications exfiltrated.</p>
+
+<h3>Kill Chain</h3>
+<ol>
+  <li>Recon public CV through GitHub.</li>
+  <li>SSRF on vulnerable AWS WAF role.</li>
+  <li>Use role token to enumerate S3 buckets.</li>
+  <li>Massive down load via high-throughput.</li>
+</ol>
+
+<h3>What SOC Should See</h3>
+<ul>
+  <li>SSRF attempts (WAF logs).</li>
+  <li>AWS <code>sts:GetCallerIdentity</code> from unknown source.</li>
+  <li>AWS <code>s3:GetObject</code> volume spikes from a single role.</li>
+  <li>Slack / GitHub webhooks cred leak captured in scanned logs.</li>
+</ul>
+
+<table>
+<thead>
+<tr><th>TTP</th><th>Detection</th></tr>
+</thead>
+<tbody>
+<tr><td>T1190 Exploit Public-Facing</td><td>WAF + SSRF pattern</td></tr>
+<tr><td>T1078.004 Cloud Account</td><td>IAM anomaly — role + IP/region</td></tr>
+<tr><td>T1530 Data to Cloud Storage</td><td>Outbound + mass S3 GET</td></tr>
+<tr><td>T1539 Cloud Service Dashboard</td><td>Unusual console login</td></tr>
+</tbody>
+</table>
+
+<h3>SOC Manager Takeaways</h3>
+<ul>
+  <li><strong>Cloud detection-as-code mandatory</strong>.</li>
+  <li><strong>SSRF hunting</strong> in web tier.</li>
+  <li><strong>UEBA on Cloud</strong> serves as crossing control.</li>
+</ul>
+
+<h1 id="c5">Chapter 5 — Colonial Pipeline (2021)</h1>
+
+<p>Darkside ransomware affiliate breaches business network. Pipeline shut as
+precaution; ~$4.4 M ransom paid.</p>
+
+<h3>Kill Chain</h3>
+<ol>
+  <li>Spear-phish VPN account w/o MFA.</li>
+  <li>Password reuse; access to billing system.</li>
+  <li>Move laterally to OT monitoring.</li>
+  <li>Encrypt &amp; exfil; threaten OT operation.</li>
+</ol>
+
+<h3>What SOC Should See</h3>
+<ul>
+  <li>VPN login from unusual geography after MFA-bypass attempt.</li>
+  <li>Unauthorized RDP into OT preview network.</li>
+  <li>Spike in encryption ops run before command.</li>
+</ul>
+
+<h3>Lessons</h3>
+<ul>
+  <li><strong>MFA all VPN</strong>; retire-password-only users.</li>
+  <li><strong>OT/IT segmentation</strong>; can't tolerate IT users on OT.</li>
+</ul>
+
+<h1 id="c6">Chapter 6 — Log4Shell (2021)</h1>
+
+<p>Critical RCE in Log4j. Mass exploitation; nation-state, e-crime, all.</p>
+
+<h3>What SOC Should See</h3>
+<ul>
+  <li>Outbound LDAP / RMI / DNS connections from Java app servers.</li>
+  <li>Log4Patched evasion bizarre patterns.</li>
+</ul>
+
+<h3>Required Detection / Response</h3>
+<table>
+<thead>
+<tr><th>Action</th><th>Owner</th></tr>
+</thead>
+<tbody>
+<tr><td>Identify Log4j CVE-2021-44228 inventory</td><td>Vuln Mgmt</td></tr>
+<tr><td>Virtual patch via WAF (block JNDI lookup)</td><td>SOC</td></tr>
+<tr><td>Hunt outbound connections from Java hosts</td><td>Hunt Team</td></tr>
+<tr><td>Threat-hunt sig: <code>"${jndi:ldap"</code></td><td>Det-Eng</td></tr>
+<tr><td>Patch orchestration via SOAR</td><td>SOAR-Eng</td></tr>
+</tbody>
+</table>
+
+<h1 id="c7">Chapter 7 — Hafnium / MS Exchange (2021)</h1>
+
+<p>APT group proxies in via ProxyLogon RCE; web shells for persistence.</p>
+
+<h3>Lessons</h3>
+<ul>
+  <li><strong>Patch emergency</strong>: same-day rollout.</li>
+  <li><strong>Hunt web shells</strong>: known signatures in IIS logs.</li>
+  <li><strong>Threat-hunt out-of-band defence</strong>.</li>
+</ul>
+
+<h1 id="c8">Chapter 8 — NotPetya at Maersk (2017)</h1>
+
+<p>Wiper-style malware spreads via M.E.Doc Ukrainian accounting software
+update. Costs ~$300 M. Maersk lost 45 000 PCs in 76 countries.</p>
+
+<h3>Kill Chain</h3>
+<ol>
+  <li>Supply chain (M.E.Doc).</li>
+  <li>Credential theft (Mimikatz) on first hop.</li>
+  <li>NotPetya spreads via SMB / WMi / EternalBlue.</li>
+  <li>Encrypts MFT, MBR; completely halts operations.</li>
+</ol>
+
+<h3>What SOC Should See</h3>
+<ul>
+  <li>Credential dump + rapid SMB propagation.</li>
+  <li>Pseudorandom BLN service installation.</li>
+  <li>Mass MBR-write events.</li>
+</ul>
+
+<h3>Takeaways</h3>
+<ul>
+  <li><strong>Network segmentation</strong> blocks cascading cryptographic worm effects.</li>
+  <li>Backups isolated from production.</li>
+  <li>Vetted software updates only.</li>
+</ul>
+
+<h1 id="c9">Chapter 9 — Target Retail Breach (2013)</h1>
+
+<p>Phish w/ vendor network (Fazio Mechanical Services). Attackers pivoted to
+Target via vendor VPN. 40 M payment cards + 70 M PII records.</p>
+
+<h3>Lessons</h3>
+<ul>
+  <li>Vendor risk is IT risk.</li>
+  <li>Network segmentation for card-data environment.</li>
+  <li>POS malware missed by AV; need behavioural detection.</li>
+</ul>
+
+<h1 id="c10">Chapter 10 — Equifax (2017)</h1>
+
+<p>Apache Struts CVE-2017-5638 unpatched. 145 M records exfiltrated.
+~$700 M cost.</p>
+
+<h3>What SOC Should See</h3>
+<ul>
+  <li>Struts RCE exploit in web logs.</li>
+  <li>WebShell artefact at app server.</li>
+  <li>Encryption exfil over HTTPS to attacker IP.</li>
+</ul>
+
+<h3>Lessons</h3>
+<ul>
+  <li><strong>Vuln management discipline</strong> - patch CVE in 14 days.</li>
+  <li><strong>Asset inventory</strong> - know every Apache Struts instance.</li>
+</ul>
+
+<h1 id="c11">Chapter 11 — Uber / Twilio / Okta (2022)</h1>
+
+<p>Social-engineering / MFA-fatigue attacks. Twilio via employee phone phishing,
+Uber via contractor with admin rights via text-vishing. Okta via credential
+in contractor environment.</p>
+
+<h3>Detection / Response Themes</h3>
+<ul>
+  <li>Identity-first verification.</li>
+  <li>Push fatigue detection / push policies.</li>
+  <li>Number match instead of yes/no push.</li>
+  <li>Phishing-resistant MFA (FIDO2).</li>
+</ul>
+
+<h1 id="c12">Chapter 12 — MOVEit / Cl0p (2023)</h33</h1></h3>
+
+<p>SQL injection in MOVEit file-transfer software. Mass exploitation of
+managed-file-transfer vulnerabilities. Affected thousands globally.</p>
+
+<h3>Lessons</h3>
+<ul>
+  <li>Internet-exposed managed-file-transfer tooling is high-value target.</li>
+  <li>Patch within 24 h for confirmed-in-the-wild CVE.</li>
+  <li>Auth log enrichment: who downloaded which files?</li>
+</ul>
+
+<h1 id="c13">Chapter 13 — MGM / Caesars (2023)</h1>
+
+<p>Scattered Spider leveraged vishing to compromise IT helpdesk, then Cisco
+Duo bypass.</p>
+
+<h3>Lessons</h3>
+<ul>
+  <li>Helpdesk verification process strength = your weakest link.</li>
+  <li>FIDO2-hardware-only MFA for admins.</li>
+  <li>SOC anomaly detection on impossible-travel &amp; MFA-bypass.</li>
+</ul>
+
+<h1 id="c14">Chapter 14 — Detection Improvement Backlog</h1>
+
+<p>Compile everything above into a backlog. Here's a ready-to-paste starting list:</p>
+
+<table>
+<thead>
+<tr><th>Rule</th><th>Source</th><th>Priority</th></tr>
+</thead>
+<tbody>
+<tr><td>High-entropy DNS beaconing from Orion hosts</td><td>SolarWinds</td><td>H</td></tr>
+<tr><td>WebShell in IIS PATH_INFO pattern hunt</td><td>Marriott / Hafnium</td><td>H</td></tr>
+<tr><td>S3 GET spike from single IAM role</td><td>Capital One</td><td>H</td></tr>
+<tr><td>VPN login from unusual geography w/ no MFA</td><td>Colonial Pipeline</td><td>H</td></tr>
+<tr><td>Outbound JNDI/LDAP/RMI from Java servers</td><td>Log4Shell</td><td>H</td></tr>
+<tr><td>Push fatigue: 5+ MFA pushes in 60 s</td><td>Uber / MGM</td><td>H</td></tr>
+<tr><td>SQL injection in MOVEit / managed-file-transfer</td><td>MOVEit</td><td>H</td></tr>
+<tr><td>Service-account logon from external IP</td><td>Capital One</td><td>M</td></tr>
+<tr><td>Mimikatz on DC (Sysmon 10 on lsass.exe)</td><td>Marriott</td><td>H</td></tr>
+<tr><td>Fazio-style vendor VPN from unusual IP</td><td>Target</td><td>H</td></tr>
+<tr><td>Apache Struts exploit pattern in URI logs</td><td>Equifax</td><td>H</td></tr>
+</tbody>
+</table>
+
+<h1>📌 Recap</h1>
+<h1>Historical Mega-Cases &middot; 4 Quick Cases</h1>
+
+<h3>Target POS Breach (2013)</h3>
+<p>SOC tells: Vendor HVAC remote-access credentials were stolen, then used to traverse into POS environment. Detection gap: lateral SMB activity not logged centrally. Lessons: vendor access via dedicated accounts + monitored, FIM on POS systems.</p>
+
+<h3>Anthem Breach (2015)</h3>
+<p>SOC tells: Sophisticated nation-state used stolen admin credentials to query 78M records. Detection gap: bulk database reads by service account not alerted. Lessons: data-access UEBA for service accounts, DLP-class triggers on PII retrieval.</p>
+
+<h3>OPM Breach (2015)</h3>
+<p>SOC tells: 22M federal background-check records compromised via contractor (USIS) credentials. Detection gap: contractor-sovereign access perimeter not visible. Lessons: identity cloud analytics + contractor segmentation.</p>
+
+<h3>RSA SecurID (2011)</h3>
+<p>SOC tells: Phishing email to a small group retrieved RSA seed material; widespread downstream token reissuance needed. Detection gap: phishing email not isolated quickly. Lessons: phishing-as-a-domain; quick isolation playbook.</p>
+
+<h1>Detection Backlog from Cases</h1>
+
+<ol>
+  <li>SUNBURST behavioural: add Sigma for SCCM remote tasks.</li>
+  <li>Stripe-API key misuse via UEBA.</li>
+  <li>SF-IMDS exfil via proxy+DLP+endpoint.</li>
+  <li>Cloud perms abuse: Lambda-IAM assume-role burst.</li>
+  <li>OT shutdown commands: PLC comms anomaly.</li>
+  <li>OT asset discovery via industrial protocols.</li>
+  <li>Backup-tamper detection: file-integrity monitor.</li>
+  <li>Multi-account MFA fatigue on Entra-SSO.</li>
+  <li>Self-service password reset abuse (BEC upstream).</li>
+  <li>OAuth consent-grant grants on SaaS.</li>
+  <li>Insider data staging in DB share.</li>
+</ol>
+
+<ul class="checklist">
+  <li>Each mega-incident leaves a rule fingerprint.</li>
+  <li>Detection backlog from cases = board-ready improvement.</li>
+  <li>Group detection rules by MITRE technique for coverage tracking.</li>
+  <li>Exercise the supply-chain and identity compromise scenarios in tabletops.</li>
+  <li>Behavioural anomaly + UEBA + identity-threat detection = future SOC baseline.</li>
+</ul>
+
+<p>Next → <a href="part11-career.html">Part 11 — Career Roadmap</a>.</p>
+
+</main>
+
+<nav class="next-prev">
+<a href="part9-team.html" class="prev">⬅ Part 9</a>
+<a href="part11-career.html" class="next">Part 11 — Career Path</a>
+</nav>
+
+</body>
+</html>

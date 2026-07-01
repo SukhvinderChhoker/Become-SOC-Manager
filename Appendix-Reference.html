@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Appendix — Reference &amp; Cheat Sheets</title>
+<link rel="stylesheet" href="chapters/style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="index.html">🏠 Home</a> &rsaquo; <strong>Appendix</strong>
+</nav>
+
+<header class="part-header">
+<h1>📚 Appendix — Reference &amp; Cheat Sheets</h1>
+<p class="subtitle">Everything you need open in a tab during a SOC shift — Sigma
+catalogue, SPL/KQL recipes, detection ladder, regulatory timers, MITRE heat-map,
+glossary.</p>
+
+<div class="chapters">
+<a href="#ref1"><span class="ch-num">A1</span> Sigma Rule Catalogue (15 starter)</a>
+<a href="#ref2"><span class="ch-num">A2</span> Splunk SPL Recipes</a>
+<a href="#ref3"><span class="ch-num">A3</span> Elastic KQL Recipes</a>
+<a href="#ref4"><span class="ch-num">A4</span> Wazuh Rules Clips</a>
+<a href="#ref5"><span class="ch-num">A5</span> Detection Severity &amp; Response Template</a>
+<a href="#ref6"><span class="ch-num">A6</span> MITRE ATT&amp;CK Quick Map</a>
+<a href="#ref7"><span class="ch-num">A7</span> Regulatory Notification Timers</a>
+<a href="#ref8"><span class="ch-num">A8</span> Common IOCs &amp; Hunting Anchors</a>
+<a href="#ref9"><span class="ch-num">A9</span> Glossary</a>
+<a href="#ref10"><span class="ch-num">A10</span> Sm-Test Checklist (Purple Team)</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="ref1">A1 — Sigma Rule Catalogue (15 Starter Rules)</h1>
+
+<p>Each rule below is a copy-paste starter. Adopt and adapt to your environment.</p>
+
+<table>
+<thead>
+<tr><th>#</th><th>Title</th><th>MITRE</th><th>Severity</th></tr>
+</thead>
+<tbody>
+<tr>
+  <td>1</td>
+  <td>Encoded PowerShell Execution</td>
+  <td>T1059.001</td>
+  <td>High</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td>LSASS Process Access (Mimikatz signature)</td>
+  <td>T1003.001</td>
+  <td>Critical</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td>Suspicious Scheduled Task Creation</td>
+  <td>T1053.005</td>
+  <td>High</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td>WFH Out-of-Hours RDP Login</td>
+  <td>T1021.001</td>
+  <td>Medium</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td>SMB Network Share Access from Engineering</td>
+  <td>T1021.002</td>
+  <td>Medium</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td>DNS Exfil-Style Subdomain Query</td>
+  <td>T1048.003</td>
+  <td>High</td>
+</tr>
+<tr>
+  <td>7</td>
+  <td>Outlook COM Add-in Spawning Shell</td>
+  <td>T1137.002</td>
+  <td>High</td>
+</tr>
+<tr>
+  <td>8</td>
+  <td>Bulk AD Account Enumeration</td>
+  <td>T1087.002</td>
+  <td>Medium</td>
+</tr>
+<tr>
+  <td>9</td>
+  <td>NRT Account Created on DC</td>
+  <td>T1136.002</td>
+  <td>High</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td>AWS sts:AssumeRole Burst</td>
+  <td>T1078.004</td>
+  <td>High</td>
+</tr>
+<tr>
+  <td>11</td>
+  <td>Azure PIM Activation Spike</td>
+  <td>T1078.004</td>
+  <td>High</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td>Edge/Chrome Extension Install Spike</td>
+  <td>T1176</td>
+  <td>Medium</td>
+</tr>
+<tr>
+  <td>13</td>
+  <td>WebShell-like cmd in IIS temp path</td>
+  <td>T1505.003</td>
+  <td>Critical</td>
+</tr>
+<tr>
+  <td>14</td>
+  <td>OAuth Consent Grant to OAuth App</td>
+  <td>T1528</td>
+  <td>High</td>
+</tr>
+<tr>
+  <td>15</td>
+  <td>TOR Exit-Node Connection</td>
+  <td>T1090</td>
+  <td>Medium</td>
+</tr>
+</tbody>
+</table>
+
+<h3>Sample Sigma — Rule 13 (WebShell on IIS)</h3>
+<pre><code class="code">title: WebShell Execution via IIS Worker Process
+id: web-001
+status: stable
+description: Detects cmd.exe / powershell.exe spawning under w3wp.exe with suspicious path
+tags:
+  - attack.persistence
+  - attack.t1505.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - '\w3wp.exe'
+  selection_child:
+    Image|endswith:
+      - '\cmd.exe'
+      - '\powershell.exe'
+    CommandLine|contains:
+      - 'cmd'
+      - 'IEX'
+      - 'DownloadFile'
+  filter_iis:
+    Image|contains: '\\Microsoft\\Exchange'
+  condition: selection_parent and selection_child and not filter_iis
+level: critical
+</code></pre>
+
+<h1 id="ref2">A2 — Splunk SPL Recipes</h1>
+
+<pre><code class="cmd">-- Top 20 SIGNIN failures per user (last hour)
+index=azure role=signin status=failure 
+| stats count by user, src 
+| sort -count | head 20
+
+-- MFA failure burst
+index=azure role=signin mfa_result=failure 
+| bin _time span=1m 
+| stats count by user, _time 
+| where count&gt;5
+
+-- Top 10 outbound domains seen
+index=proxy method=CONNECT 
+| stats count by dest_domain 
+| sort -count | head 10
+
+-- All encoded PowerShell events
+index=sysmon EventCode=1 Image="*powershell.exe" CommandLine="*-enc*"
+
+-- Show the user with the most "logon-fail" events
+index=auth action=failure 
+| stats count by user 
+| where count&gt;50
+
+-- Lateral SMB attempts (filesystem access)
+// subject user performing connect to share from unusual IP
+index=wineventlog EventCode=5145 
+| stats dc(IpAddress) AS distinct_ips, 
+        dc(SubjectUserName) AS distinct_users 
+        by SubjectDomainName, ShareName
+
+-- Webshell-like outbound IP from IIS web server
+index=proxy src=corp-web-* method=. http_code=200 
+  url="*asp*" 
+| stats dc(dest_ip) AS ip_count by src 
+| where ip_count&gt;30
+</code></pre>
+
+<h1 id="ref3">A3 — Elastic KQL Recipes</h1>
+
+<pre><code class="cmd">-- Anonymous SMB share enumeration
+event.code: "5145" AND winlog.event_data.SubjectUserName: "ANONYMOUS LOGON"
+
+-- Process launch from %TEMP%
+process.executable: * and process.args: * and 
+  process.working_directory: *Temp*
+
+-- Suspicious base64 in URL
+url.query: * and url.path: (*cmd=powershell* or *PowerShell*)
+
+-- Entropy of DNS subdomains
+host.domain: *.*.* and dns.question.name.length: &gt;30
+
+-- Okta bruteforce
+event.dataset: "okta.system" and event.action: "user.session.start" 
+  and okta.debug_context.debug_data.danger: true
+count by okta.actor.alternate_id
+
+-- MS Defender discovered URL from mail
+event.dataset: "microsoft_defender.email" and 
+  email.recipient: * and threat.indicator.type: "url" 
+  | stats count by url.original
+
+-- Kubernetes privileged pod create
+event.kind: "event" and kubernetes.kind: "Pod" and 
+  kubernetes.spec.privileged: true
+</code></pre>
+
+<h1 id="ref4">A4 — Wazuh Rules Clips</h1>
+
+<pre><code class="code">&lt;-- Suspicious PowerShell activity, base64 --&gt;
+&lt;rule id="180001" level="13"&gt;
+  &lt;if_sid&gt;91802&lt;/if_sid&gt;
+  &lt;field name="win.eventdata.commandLine"&gt;.*[Ee]n[cCo]omm[aAn]d.*&lt;/field&gt;
+  &lt;description&gt;Encoded PowerShell: $(win.eventdata.commandLine)&lt;/description&gt;
+&lt;/rule&gt;
+
+&lt;-- LSASS procdump --&gt;
+&lt;rule id="180015" level="15"&gt;
+  &lt;if_sid&gt;61603&lt;/if_sid&gt;
+  &lt;field name="win.eventdata.parentImage"&gt;.*procdump.*&lt;/field&gt;
+  &lt;field name="win.eventdata.image"&gt;.*lsass\.exe.*&lt;/field&gt;
+  &lt;description&gt;LSASS dumped - credential theft&lt;/description&gt;
+&lt;/rule&gt;
+</code></pre>
+
+<h1 id="ref5">A5 — Detection Severity &amp; Response Template</h1>
+
+<table>
+<thead>
+<tr><th>Severity</th><th>Detection Trigger</th><th>First Response (auto)</th></tr>
+</thead>
+<tbody>
+<tr><td>Critical</td><td>LSASS dump, ransomware note, mass data-egress, krbtgt reset</td><td>SOAR: isolate host + ticket SEV-1 + page manager</td></tr>
+<tr><td>High</td><td>Mimikatz-like process, AD dsync, AWS root use, OAuth grant</td><td>Ticket SEV-2; ingest to IR queue</td></tr>
+<tr><td>Medium</td><td>Encoded PowerShell, scheduled task new, MFA fatigue</td><td>Ticket SEV-3; standard triage</td></tr>
+<tr><td>Low / Informational</td><td>Anomalous geo login, RDP for service account</td><td>Log to daily review; weekly hunt pivot</td></tr>
+</tbody>
+</table>
+
+<h1 id="ref6">A6 — MITRE ATT&amp;CK Quick Map</h1>
+
+<p>For each enterprise-relevant technique, an example alert:</p>
+
+<table>
+<thead>
+<tr><th>Tactic</th><th>Technique</th><th>Alert</th></tr>
+</thead>
+<tbody>
+<tr><td>Initial Access</td><td>T1566.002 Spearphishing link</td><td>"User clicked known phish domain"</td></tr>
+<tr><td>Execution</td><td>T1059.001 PowerShell</td><td>"Encoded PowerShell"</td></tr>
+<tr><td>Persistence</td><td>T1547.001 Registry Run Keys</td><td>"HKCU Run/write by non-admin"</td></tr>
+<tr><td>Privilege Escalation</td><td>T1068 Exploitation for PrivEsc</td><td>"Privilege-spike alert"</td></tr>
+<tr><td>Defence Evasion</td><td>T1027 Obfuscated Files</td><td>"Encoded payload seen"</td></tr>
+<tr><td>Credential Access</td><td>T1003.001 LSASS Memory</td><td>"LSASS access detected"</td></tr>
+<tr><td>Discovery</td><td>T1087 Account Discovery</td><td>"Bulk AD enumeration"</td></tr>
+<tr><td>Lateral Movement</td><td>T1021.002 SMB Admin Shares</td><td>"C$ share access from engineering"</td></tr>
+<tr><td>Collection</td><td>T1560.001 Archive via Utility</td><td>"RAR/ZIP of user-data unusual"</td></tr>
+<tr><td>Exfiltration</td><td>T1567.002 Exfil to Cloud Storage</td><td>UEBA: 1 GB upload to Mega.nz</td></tr>
+<tr><td>Impact</td><td>T1486 Data Encrypted for Impact</td><td>"Ransomware note on host"</td></tr>
+</tbody>
+</table>
+
+<h1 id="ref7">A7 — Regulatory Notification Timers</h1>
+
+<table>
+<thead>
+<tr><th>Region</th><th>Regulator</th><th>Subject</th><th>Window</th></tr>
+</thead>
+<tbody>
+<tr><td>EU</td><td>GDPR Art. 33</td><td>Personal data breach</td><td>72 h (awareness)</td></tr>
+<tr><td>EU</td><td>GDPR Art. 34</td><td>High-risk to data subjects</td><td>Without undue delay</td></tr>
+<tr><td>USA - State</td><td>Various state breach laws</td><td>PII breach</td><td>30-90 d</td></tr>
+<tr><td>USA</td><td>HHS / OCR (HIPAA)</td><td>PHI breach &gt; 500</td><td>60 d</td></tr>
+<tr><td>USA</td><td>CIRCIA (cyber incident reporting)</td><td>CIRA report</td><td>72 h</td></tr>
+<tr><td>UK</td><td>ICO / GDPR</td><td>Same as GDPR</td><td>72 h</td></tr>
+<tr><td>AU</td><td>Notifiable Data Breaches Scheme</td><td>Serious harm</td><td>30 d</td></tr>
+<tr><td>CA</td><td>Office of Privacy Commissioner</td><td>PIPEDA breach</td><td>"As soon as feasible"</td></tr>
+<tr><td>SG</td><td>MAS / PDPC</td><td>Financial sector / data breach</td><td>1 h MAS / 3 d PDPC</td></tr>
+<tr><td>IN</td><td>CERT-In</td><td>Cyber incidents</td><td>6 h</td></tr>
+<tr><td>KSA</td><td>NCA / SAMA</td><td>Critical sectors</td><td>24-72 h</td></tr>
+<tr><td>UAE</td><td>NESA</td><td>Critical infrastructure</td><td>24 h</td></tr>
+</tbody>
+</table>
+
+<h1 id="ref8">A8 — Common IOCs &amp; Hunting Anchors</h1>
+
+<table>
+<thead>
+<tr><th>Category</th><th>Anchors</th><th>Where to Look</th></tr>
+</thead>
+<tbody>
+<tr><td>Phishing</td><td>Common subject patterns: "Urgent","Voice Mail","Invoice Due"</td><td>Mail gateway, sandbox</td></tr>
+<tr><td>C2</td><td>Frequent beacon intervals 30/60 sec; non-standard DPI</td><td>DNS, NetFlow, HTTP</td></tr>
+<tr><td>Exfil</td><td>Outbound to pastebin / cloud storage</td><td>Proxy, UEBA</td></tr>
+<tr><td>Discovery</td><td>net.exe, nltest, ldapsearch</td><td>Sysmon 1, EDR</td></tr>
+<tr><td>Credential</td><td>procdump.exe, comsvcs.dll, mimikatz</td><td>Sysmon 10, EDR</td></tr>
+<tr><td>Lateral</td><td>WinRM, SMB, WMI, scheduled tasks</td><td>WinSec, Sysmon 11/19</td></tr>
+<tr><td>Persistence</td><td>New services, scheduled tasks, registry Run keys</td><td>Sysmon, WinSec</td></tr>
+</tbody>
+</table>
+
+<h1 id="ref9">A9 — Glossary</h1>
+
+<table>
+<thead>
+<tr><th>Term</th><th>Definition</th></tr>
+</thead>
+<tbody>
+<tr><td>SOC</td><td>Security Operations Centre</td></tr>
+<tr><td>SIEM</td><td>Security Information and Event Management</td></tr>
+<tr><td>SOAR</td><td>Security Orchestration, Automation &amp; Response</td></tr>
+<tr><td>CTI</td><td>Cyber Threat Intelligence</td></tr>
+<tr><td>TIP</td><td>Threat Intelligence Platform</td></tr>
+<tr><td>IOC</td><td>Indicator of Compromise</td></tr>
+<tr><td>TTP</td><td>Tactics, Techniques, Procedures</td></tr>
+<tr><td>MITRE ATT&amp;CK</td><td>Knowledge base of adversary behaviours</td></tr>
+<tr><td>EDR</td><td>Endpoint Detection &amp; Response</td></tr>
+<tr><td>XDR</td><td>Extended Detection &amp; Response (EDR+SIEM+NDR)</td></tr>
+<tr><td>UBA / UEBA</td><td>User (Entity) Behaviour Analytics</td></tr>
+<tr><td>MTTD</td><td>Mean Time to Detect</td></tr>
+<tr><td>MTTR</td><td>Mean Time to Respond/Recover</td></tr>
+<tr><td>MTTC</td><td>Mean Time to Contain</td></tr>
+<tr><td>DT</td><td>Detection Test (purple-team)</td></tr>
+<tr><td>Sigmac</td><td>Sigma-to-SIEM-language compiler</td></tr>
+<tr><td>PAC</td><td>Privileged Access Workstation / Computer management tier</td></tr>
+<tr><td>PAW</td><td>Privileged Access Workstation</td></tr>
+<tr><td>AD CS</td><td>Active Directory Certificate Services</td></tr>
+<tr><td>WAF</td><td>Web Application Firewall</td></tr>
+<tr><td>NDR</td><td>Network Detection &amp; Response</td></tr>
+<tr><td>DLP</td><td>Data Loss Prevention</td></tr>
+<tr><td>KRI</td><td>Key Risk Indicator</td></tr>
+<tr><td>KPI</td><td>Key Performance Indicator</td></tr>
+<tr><td>RoE</td><td>Rules of Engagement</td></tr>
+<tr><td>SLR/SLA</td><td>Service Level Requirement / Agreement</td></tr>
+</tbody>
+</table>
+
+<h1 id="ref8a">A8.b — Sigma Rule Authoring Tips</h1>
+<p>Top 10 pitfalls in Sigma detectable by review:</p>
+<ul>
+  <li>Missing field naming convention (`Title` vs `Title:` is YAML vs text).</li>
+  <li>Wrong YAML indentation; tabs not allowed.</li>
+  <li>Identifier (UUID) not unique — check it.</li>
+  <li>Logsource not specific enough (broad category).</li>
+  <li>No `level` set — defaults to low.</li>
+  <li>Use of `|contains` where `|startswith` would be safer.</li>
+  <li>Multiple detection blocks without proper condition logic.</li>
+  <li>Heavy regex that may fail in some SIEMs.</li>
+  <li>Mis-mapping of MITRE tags.</li>
+  <li>Suppressions not explicit — leading to noise.</li>
+</ul>
+
+<h1 id="ref10">A10 — Purple-Team Detection Test (sm-test) Checklist</h1>
+
+<pre><code class="cmd">For each detection rule:
+  [ ] Confirmed observable in logs
+  [ ] Threat scenario test in purple-team environment
+  [ ] No false positives in last 30 d
+  [ ] Owner assigned (named engineer)
+  [ ] Runbook TTP ready
+  [ ] MITRE TTP labelled
+  [ ] Test result ticket in ServiceNow/Jira
+
+Re-run every quarter.
+Annotate any miss.
+</code></pre>
+
+<h1 id="ref11">A11 — Sigma Rule Catalogue (Additional 15)</h1>
+
+<table class="matrix">
+<thead><tr><th>#</th><th>Rule</th><th>MITRE</th><th>Field</th></tr></thead>
+<tbody>
+<tr><td>51</td><td>Powershell Net.WebClient Download</td><td>T1059.001</td><td>process_creation</td></tr>
+<tr><td>52</td><td>PowerShell Disable Firewall Profile</td><td>T1562.004</td><td>process_creation</td></tr>
+<tr><td>53</td><td>Curl/Wget used in PowerShell</td><td>T1105</td><td>process_creation</td></tr>
+<tr><td>54</td><td>Suspicious Child of IIS</td><td>T1505.004</td><td>process_creation</td></tr>
+<tr><td>55</td><td>WINWORD spawning LOLBIN</td><td>T1566</td><td>process_creation</td></tr>
+<tr><td>56</td><td>Suspicious scheduled task creation</td><td>T1053.005</td><td>process_creation</td></tr>
+<tr><td>57</td><td>Mass file delete via vssadmin</td><td>T1485</td><td>process_creation</td></tr>
+<tr><td>58</td><td>Boot/Run services set in registry</td><td>T1547.001</td><td>registry_set</td></tr>
+<tr><td>59</td><td>Nltest domain trust discovery</td><td>T1482</td><td>process_creation</td></tr>
+<tr><td>60</td><td>Diamond SAPI Spooler Impersonation</td><td>T1068</td><td>ps_script</td></tr>
+<tr><td>61</td><td>Becon DNS by entropy</td><td>T1071.004</td><td>dns</td></tr>
+<tr><td>62</td><td>Office creating child in TEMP</td><td>T1566</td><td>process_creation</td></tr>
+<tr><td>63</td><td>PowerShell loaded AMSI bypass pattern</td><td>T1562.001</td><td>ps_script</td></tr>
+<tr><td>64</td><td>Mimikatz keyword in script block</td><td>T1003.001</td><td>ps_script</td></tr>
+<tr><td>65</td><td>AWS root key usage</td><td>T1078.004</td><td>cloudtrail</td></tr>
+</tbody>
+</table>
+
+</main>
+
+<nav class="next-prev">
+<a href="chapters/part11-career.html" class="prev">⬅ Part 11</a>
+<a href="Bonus-Advanced.html" class="next">Bonus</a>
+</nav>
+
+</body>
+</html>

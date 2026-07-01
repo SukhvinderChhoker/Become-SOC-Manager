@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Part 6 — SOAR &amp; Automation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="../index.html">🏠 Home</a> &rsaquo; <strong>Part 6 — SOAR &amp; Automation</strong>
+</nav>
+
+<header class="part-header">
+<h1>Part 6 — SOAR &amp; Automation</h1>
+<p class="subtitle">Take humans out of repetitive decisions. Automation handles
+the "no-brain" actions so analysts can do the "think" parts.</p>
+
+<div class="chapters">
+<a href="#c1"><span class="ch-num">1</span> What Is SOAR?</a>
+<a href="#c2"><span class="ch-num">2</span> Popular SOAR Platforms</a>
+<a href="#c3"><span class="ch-num">3</span> What Should (and Shouldn't) Be Automated</a>
+<a href="#c4"><span class="ch-num">4</span> Splunk SOAR (Phantom) Playbook — Sample</a>
+<a href="#c5"><span class="ch-num">5</span> Tines Action — Sample</a>
+<a href="#c6"><span class="ch-num">6</span> Cortex XSOAR Pack Sample</a>
+<a href="#c7"><span class="ch-num">7</span> CAES — Continuous Automated Exposure Scanning</a>
+<a href="#c8"><span class="ch-num">8</span> WAF/EDR Auto-Block Patterns</a>
+<a href="#c9"><span class="ch-num">9</span> Error Handling &amp; Failure Modes</a>
+<a href="#c10"><span class="ch-num">10</span> Measuring Automation ROI</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="c1">Chapter 1 — What Is SOAR?</h1>
+<p><strong>Security Orchestration, Automation &amp; Response (SOAR)</strong> tools
+let you string-together actions across multiple systems (SIEM → EDR → Email →
+Ticketing) using "playbooks" — visual or scripted workflows.</p>
+
+<h3>The Three Capabilities</h3>
+<ul>
+  <li><strong>Orchestration</strong> — connect to many tools via APIs / native integrations.</li>
+  <li><strong>Automation</strong> — execute actions triggered by events.</li>
+  <li><strong>Response</strong> — orchestrate human + machine actions against an incident.</li>
+</ul>
+
+<div class="scenario">
+<h3>🧠 Real Scenario — Phishing Click, Auto-Fixed</h3>
+<p>Pre-SOAR: user clicks phish, SOC gets alert, analyst opens ticket, asks
+someone to revoke creds, latency 2 hours. Post-SOAR: alert fires, playbook
+auto-revokes session, kills browser, opens ticket, pings user via Teams — 9
+minutes total. Five alerts same week? Auto + parallel — still 9 minutes.</p>
+</div>
+
+<h1 id="c2">Chapter 2 — Popular SOAR Platforms</h1>
+
+<table>
+<thead>
+<tr><th>Tool</th><th>Strength</th><th>Best For</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Splunk SOAR (Phantom)</strong></td><td>Built into Splunk ecosystem; visual playbooks</td><td>Existing Splunk shops</td></tr>
+<tr><td><strong>Cortex XSOAR (Demisto)</strong></td><td>Market pack library, deep XDR integration</td><td>Palo Alto shops, MSSPs</td></tr>
+<tr><td><strong>Microsoft Sentinel SOAR</strong></td><td>Logic Apps + native Azure stack</td><td>Azure-first orgs</td></tr>
+<tr><td><strong>Tines</strong></td><td>Easy API glue, no-code, fair pricing</td><td>Midsize orgs, no legacy</td></tr>
+<tr><td><strong>Shuffle</strong></td><td>Open-source, self-hosted</td><td>Budget-constrained, OSS-first orgs</td></tr>
+<tr><td><strong>n8n</strong></td><td>Generic automation, low-code</td><td>"We don't want a SOAR tool" use-cases</td></tr>
+<tr><td><strong>Swimlane</strong></td><td>Strong case management</td><td>Regulated industries</td></tr>
+<tr><td><strong>ServiceNow SecOps</strong></td><td>Tied to ServiceNow workflow</td><td>Existing ServiceNow shops</td></tr>
+</tbody>
+</table>
+
+<h1 id="c3">Chapter 3 — What Should (and Shouldn't) Be Automated</h1>
+
+<h3>Automate First</h3>
+<ul>
+  <li>Suspicious URL within known IOC → block + alert.</li>
+  <li>Phish VM sandbox verdict malicious → email purge + ticket.</li>
+  <li>User reports suspicious → enrich, attach context to ticket.</li>
+  <li>EDR detects known bad hash → alert + automatic quarantine.</li>
+</ul>
+
+<h3>Defer for Human</h3>
+<ul>
+  <li>Multi-vector intrusion spanning multiple hosts — investigate first.</li>
+  <li>Insider threat — Legal + HR controls.</li>
+  <li>Ransomware with patient zero ambiguous — IC decides before any pivot.</li>
+</ul>
+
+<h3>Rule of Thumb</h3>
+<div class="diagram">
+   If the action is
+   reversible, observable,
+   and bounded in scope  ─────► Automate fully.
+   
+   If any of those three
+   fails, escalate to a
+   human analyst.        ─────► Automate assist only.
+</div>
+
+<h1 id="c4">Chapter 4 — Splunk SOAR (Phantom) Playbook — Sample</h1>
+
+<p>The below playbook <em>Phishing Forensic Triage</em> parses the email,
+extracts sender + URL, sandbox the link, and asks analyst if the indicator is
+blockable.</p>
+
+<pre><code class="json">{
+  "name": "Phishing Forensic Triage",
+  "description": "Triage user-reported phish; sandbox; enrich; act or escalate.",
+  "uuid": "1c2f-3a-4",
+  "inputs": [
+    {"name":"artifact_id","type":"string","required":true}
+  ],
+  "playbook_variables": [],
+  "start": "investigate_email",
+  "nodes": [
+    {
+      "name": "investigate_email",
+      "type": "investigate",
+      "action": "investigate_email",
+      "app": "imap",
+      "next": "decision_malicious",
+      "output": [
+        {"name":"sender","from":"message.from"},
+        {"name":"subject","from":"message.subject"},
+        {"name":"urls","from":"message.urls"}
+      ]
+    },
+    {
+      "name": "decision_malicious",
+      "type": "decision",
+      "conditions": [
+        {"comparator":"contains","value":"verdict=malicious","asset":"investigate_email.result"}
+      ],
+      "next_steps": {
+        "yes":"block_url",
+        "no":"no_op"
+      }
+    },
+    {
+      "name": "block_url",
+      "type":"action",
+      "action":"block_url",
+      "app":"smc",
+      "next":"open_ticket"
+    },
+    {
+      "name": "open_ticket",
+      "type":"action",
+      "action":"create_ticket",
+      "app":"servicenow",
+      "next":"notify_analyst"
+    },
+    {
+      "name": "notify_analyst",
+      "type":"action",
+      "action":"post_message",
+      "app":"slack",
+      "channel":"#soc-alerts"
+    },
+    {
+      "name": "no_op",
+      "type":"action",
+      "action":"log",
+      "message":"Email deemed benign - no action"
+    }
+  ]
+}
+</code></pre>
+
+<h3>Sample Splunk SOAR Python Code Block</h3>
+<pre><code class="python">import phantom.rules as phantom
+
+def investigate_email_cb(action, success, container, results, handle):
+    if not success:
+        return
+    message = results[0].get('message', {})
+    phantom.add_note(container,
+        f"Sender: {message.get('from')}\nSubject: {message.get('subject')}")
+    # Hand-off to sandbox action
+    phantom.act('sandbox_url', parameters=[{
+        'url': u
+    } for u in message.get('urls', [])], callback=decision_malicious_cb)
+
+def decision_malicious_cb(action, success, container, results, handle):
+    verdict = results[0]['verdict']
+    if verdict == 'malicious':
+        phantom.act('block_url', parameters=[...])
+        phantom.act('create_ticket', ...)
+        return [phantom.action_result(action='open_ticket')]
+    else:
+        return [phantom.action_result(action='no_op')]
+
+return [phantom.action_result(action='investigate_email')]
+</code></pre>
+
+<h1 id="c5">Chapter 5 — Tines Action — Sample</h1>
+
+<p>Tines stories are JSON-formatted actions connected with "links".</p>
+
+<pre><code class="json">{
+  "actions": [
+    {
+      "id": "t1",
+      "type": "trigger_webhook",
+      "name": "Webhook trigger",
+      "options": {"password": "xxxx"}
+    },
+    {
+      "id": "a1",
+      "type": "Send to Slack",
+      "options": {
+        "url": "https://hooks.slack.com/services/...",
+        "body": "{\"channel\":\"#soc-alerts\",\"text\":\"{{ .paths.alert }}\"}"
+      },
+      "link_to": {"success": "t1"}
+    },
+    {
+      "id": "h1",
+      "type": "HTTP Request",
+      "options": {
+        "url": "https://api.anyrun.com/submit",
+        "method": "post",
+        "body": "{\"url\":\"{{ .urls.0 }}\"}",
+        "headers": {
+          "Authorization": "Bearer {{ .secrets.anyrun_key }}"
+        }
+      },
+      "link_to": {"success": "a1"}
+    }
+  ]
+}
+</code></pre>
+
+<h1 id="c6">Chapter 6 — Cortex XSOAR Pack Sample</h1>
+
+<pre><code class="yaml">id: Phishing Triage - SOC Pack
+name: Phishing Triage
+fromversion: 6.5.0
+description: Triage reported phishing emails.
+tasks:
+  '1':
+    id: '1'
+    taskid: 4d4d92aa-7a2a-4e64-9a9d-3c4e9b9d3c34
+    type: start
+  '2':
+    id: '2'
+    taskid: 8e7e30b9-fd3a-47a9-9b09-3a7e3df3a8a3
+    type: regular
+    task:
+      name: Investigate email
+      playbookname: Investigate Phishing Email
+  '3':
+    id: '3'
+    taskid: 7c4c91a7-9a8a-4a3d-8c8c-7cb7ad2c8c5a
+    type: regular
+    task:
+      name: Block URLs (auto)
+      script: 'BlockURL'
+      scriptarguments:
+        urls: ${email.urls}
+        reason: 'phishing - TLP:AMBER'
+inputs: []
+</code></pre>
+
+<h1 id="c7">Chapter 7 — CAES — Continuous Automated Exposure Scanning</h1>
+
+<p>The SOC's job increasingly overlaps with vulnerability management. Automated
+exposure scanning closes the loop from detection to validation.</p>
+
+<h3>CAES Pipeline</h3>
+<div class="diagram">
+   Tenable/Nessus          Vuln DB         TDSCAN          Attacker KB
+        │                     │                │                │
+        └─────►───┐  ┌────────┘                ▼                │
+                  │  │     ┌────────────►  Posture     ◄────────┘
+                  ▼  ▼     │              ▼
+              Aggregated    └───►────  Attack Path
+              Exposures                 Analysis
+                                          │
+                                          ▼
+                                    Auto-Remediation
+                                    (SOAR ticket opening,
+                                     patch orchestration)
+</div>
+
+<h3>Tools</h3>
+<ul>
+  <li><strong>Tenable Nessus / IO</strong></li>
+  <li><strong>Qualys VMDR</strong></li>
+  <li><strong>Rapid7 InsightVM</strong></li>
+  <li><strong>JIT Cyber Asset Management</strong> led by Axonius / Wiz</li>
+</ul>
+
+<h3>Auto-Ticketing Example</h3>
+<pre><code class="code">Title: Patch needed - {{asset.cve}}
+Severity: {{asset.severity}}
+Host: {{asset.ip}} ({{asset.os}})
+Owner: {{asset.owner}}
+CVE: {{cve_id}}
+CVSS: {{cve_cvss}}
+Window: 14 days (Critical: 7 days)
+Avail patch: {{asset.patched_build}}
+Approver: {{oncall.security.engineer}}
+</code></pre>
+
+<h1 id="c8">Chapter 8 — WAF/EDR Auto-Block Patterns</h1>
+
+<h3>Pattern: IOC Pull from SIEM, Push to EDR Blocklist</h3>
+<pre><code class="cmd">-- Splunk SPL trigger
+| script lookup_siem_to_edr.py hash_list
+| outputlookup edr_blocklist.csv
+
+-- Python impl
+import json, sys
+hashes = [line.strip() for line in sys.stdin]
+requests.post(
+  f"{EDR}/api/block",
+  headers=EDR_AUTH_HEADER,
+  data=json.dumps({"hashes":hashes,"reason":"auto-ti-block"})
+)
+</code></pre>
+
+<h3>Pattern: WAF Webhook Reaction</h3>
+<pre><code class="cmd">-- Splunk alert webhook → WAF push blocklist
+| curl -X POST https://waf/api/rules \
+  -H "Authorization: Bearer ..." \
+  -d '{"rule":"block_url","match":"{{url}}","ttl":3600}'
+</code></pre>
+
+<h1 id="c9">Chapter 9 — Error Handling &amp; Failure Modes</h1>
+
+<h3>3 Types of Automation Failure</h3>
+<ol>
+  <li><strong>Failure of action</strong> (network/API down) → fallback to manual queue.</li>
+  <li><strong>Wrong action</strong> (false positive → user locked out) → strict scoping + human approval.</li>
+  <li><strong>Side effects</strong> (auto-block halts business) → kill switch &amp; dry-run mode.</li>
+</ol>
+
+<h3>Safe-by-Design Playbook Habits</h3>
+<ul>
+  <li>Use <strong>idempotent</strong> actions (safe to re-run).</li>
+  <li>Add <strong>approval gate</strong> for actions targeting &gt; 10 users / 5 hosts.</li>
+  <li>Add <strong>kill switch</strong>: <code>/soar kill &lt;id&gt;</code> in chat.</li>
+  <li>All actions emit a <strong>log entry</strong> with actor, before/after state.</li>
+  <li><strong>Resilient retries</strong> with exponential back-off, cap 3.</li>
+</ul>
+
+<h3>Test It</h3>
+<ol>
+  <li>Run playbook in DRY-RUN mode.</li>
+  <li>Trigger in staging SIEM.</li>
+  <li>Run a tabletop exercise: cut network during playback.</li>
+  <li>Test failure paths explicitly.</li>
+</ol>
+
+<h1 id="c10">Chapter 10 — Measuring Automation ROI</h1>
+
+<h3>Calculate</h3>
+<pre><code class="code">ROI per playbook = (Analyst-hours saved × hourly_cost)
+                  − (Engineer build + maintenance)
+
+Example:
+  Phishing Triage playbook:
+    Time saved per alert: 22 min
+    Alerts / month:        420
+    Total saving:          154 hours
+    Hourly cost:           $45
+    Build cost:            80 h × $80 = $6,400
+    Payback:               ~1 month
+</code></pre>
+
+<h3>Useful KPIs</h3>
+<table>
+<thead>
+<tr><th>KPI</th><th>Target</th></tr>
+</thead>
+<tbody>
+<tr><td>% of Tier-1 alerts handled by SOAR</td><td>&gt; 50%</td></tr>
+<tr><td>Mean automation success rate</td><td>&gt; 95%</td></tr>
+<tr><td>Playbooks published</td><td>≥ 5 / quarter</td></tr>
+<tr><td>Mean analyst hours / alert</td><td>↓ 20% / quarter</td></tr>
+<tr><td>Playbook enhancements / quarter</td><td>≥ 3 / playbook</td></tr>
+</tbody>
+</table>
+
+<h1>📌 Recap</h1>
+<h1>Adoption Journey &middot; 12-Month Roadmap</h1>
+
+<p>Most SOCs that "do SOAR" never get value. The pattern is to buy, test 3 playbooks, abandon, and re-purchase next year. Here is a realistic 12-month path.</p>
+
+<table class="matrix">
+<thead><tr><th>Month</th><th>Milestone</th><th>Owner</th></tr></thead>
+<tbody>
+<tr><td>1-2</td><td>RFP, POC, contract, single-tenant licence</td><td>SOC Mgr</td></tr>
+<tr><td>3</td><td>Cloud infra spin-up, role assignments, RBAC, 2 integrations</td><td>Platform Eng</td></tr>
+<tr><td>4</td><td>First playbook live (Phishing Triage), 2 in staging</td><td>Automation Lead</td></tr>
+<tr><td>5</td><td>Daily ROI dashboard shipped, weekly tuning review</td><td>Det-Eng</td></tr>
+<tr><td>6</td><td>5 live playbooks, 80% of repetitive triage automated</td><td>SOC Mgr</td></tr>
+<tr><td>7-8</td><td>Runbooks converted: HR, IT, Legal integrated</td><td>Process Lead</td></tr>
+<tr><td>9</td><td>Multi-tenant or business-unit RBAC for uptake</td><td>SOC Mgr</td></tr>
+<tr><td>10</td><td>Failure-mode stress test, kill switch documented</td><td>Platform Eng</td></tr>
+<tr><td>11</td><td>Adopt post-incident updates from playbooks</td><td>Det-Eng</td></tr>
+<tr><td>12</td><td>Re-baseline KPI, set budget for year 2 expansion</td><td>CISO</td></tr>
+</tbody>
+</table>
+
+<h1>Failure Patterns to Avoid</h1>
+
+<ol>
+  <li>Automation for everything - automate restarts of failed services, you may stop an attacker killing your own infrastructure.</li>
+  <li>No kill-switch - runaway SOAR blocks all users; build STOP path with two moderators.</li>
+  <li>Hidden state - variables lost between playbooks force 2am re-runs. Keep state explicit + logged.</li>
+  <li>Hard-coded secrets - vault integration first, not 4 months in.</li>
+  <li>Vendor-blindness - keep multi-vendor integrations tested quarterly; vendor EOL / API breaks can silently.</li>
+  <li>Untested third-party actions - Slack, Teams, Email API rate-limits. Pre-tested thresholds matter.</li>
+  <li>Analyst-replacement mindset - SOAR surfaces thinking, not replaces people.</li>
+  <li>Vanity automations - 5 playbooks each saving 30 sec is not impact. Stick to high-volume use cases.</li>
+</ol>
+
+<h1>SOAR Metrics Worth Watching</h1>
+
+<ul>
+  <li>Mean cycles to resolve an automated incident.</li>
+  <li>Manual touch-rate (% of playbook steps that still need human).</li>
+  <li>Auto vs Human decision count per playbook.</li>
+  <li>Playbook MTTD improvement after automation.</li>
+  <li>False-positive-closure rate after auto-triage.</li>
+  <li>Cost per action: compute + calls + analyst review.</li>
+</ul>
+
+<h1>Communication Patterns with Automation</h1>
+
+<p>SOAR is also a comms engine. Examples:</p>
+
+<ul>
+  <li>Auto-DM on Slack when an incident opens.</li>
+  <li>Auto-page on-call when severity &gt; SEV-3.</li>
+  <li>Auto-board-room update for status page.</li>
+  <li>Auto-update ITSM with findings to reduce hand-off latency.</li>
+  <li>Auto-draft customer notice (hold for legal approval).</li>
+</ul>
+
+<h1>SOAR Cost Vs Value Audit</h1>
+
+<p>Quarterly, list each playbook and a 1-sentence value claim. Look for:</p>
+
+<ul>
+  <li>Playbooks no longer firing - retire.</li>
+  <li>Playbooks always touching human - re-design or automate more.</li>
+  <li>Playbooks frequently failing - fix immediately.</li>
+  <li>Playbooks dripping money (e.g. SMS calls) - redesign.</li>
+</ul>
+
+<ul class="checklist">
+  <li>Automate the boring, reversible, observable decisions.</li>
+  <li>Pick SOAR platform that fits your SIEM ecosystem.</li>
+  <li>Construction: visual, versioned, with kill switch.</li>
+  <li>Test failures explicitly with tabletop + chaos engineering.</li>
+  <li>ROI per playbook measured monthly to prove value.</li>
+</ul>
+
+<p>Next → <a href="part7-operations.html">Part 7 — SOC Operations Cadence</a>.</p>
+
+</main>
+
+<nav class="next-prev">
+<a href="part5-ir-playbooks.html" class="prev">⬅ Part 5</a>
+<a href="part7-operations.html" class="next">Part 7 — Operations Cadence</a>
+</nav>
+
+</body>
+</html>

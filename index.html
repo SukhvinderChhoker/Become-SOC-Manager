@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Become A SOC Manager — Complete Handbook</title>
+<link rel="stylesheet" href="chapters/style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <a href="#top">🛡 Become A SOC Manager</a> &rsaquo; <strong>Index</strong>
+</nav>
+
+<header class="part-header" id="top">
+<h1>BECOME A SOC MANAGER</h1>
+<p class="subtitle">The complete handbook for becoming a confident, capable Security Operations
+Centre (SOC) Manager — from absolute beginner to Director-grade operations leader.</p>
+
+<div class="chapters">
+<a href="chapters/part1-foundations.html"><span class="ch-num">1</span> Foundations of SOC</a>
+<a href="chapters/part2-siem.html"><span class="ch-num">2</span> SIEM &amp; Log Management</a>
+<a href="chapters/part3-detection.html"><span class="ch-num">3</span> Detection Engineering</a>
+<a href="chapters/part4-threat-intel.html"><span class="ch-num">4</span> Threat Intel &amp; Hunting</a>
+<a href="chapters/part5-ir-playbooks.html"><span class="ch-num">5</span> IR &amp; Playbooks</a>
+<a href="chapters/part6-soar.html"><span class="ch-num">6</span> SOAR &amp; Automation</a>
+<a href="chapters/part7-operations.html"><span class="ch-num">7</span> Daily/Weekly/Monthly/Quarterly/Yearly Ops</a>
+<a href="chapters/part8-compliance.html"><span class="ch-num">8</span> Compliance &amp; Reporting</a>
+<a href="chapters/part9-team.html"><span class="ch-num">9</span> Team Building</a>
+<a href="chapters/part10-cases.html"><span class="ch-num">10</span> Real Case Scenarios</a>
+<a href="chapters/part11-career.html"><span class="ch-num">11</span> Career Roadmap</a>
+<a href="Appendix-Reference.html"><span class="ch-num">A</span> Appendix</a>
+<a href="Bonus-Advanced.html"><span class="ch-num">B</span> Bonus Advanced</a>
+<a href="Worked-Examples.html"><span class="ch-num">W</span> Worked Examples</a>
+<a href="Practical-Exercises.html"><span class="ch-num">L</span> Labs</a>
+<a href="SOC-Detection-Cookbook.html"><span class="ch-num">D</span> Detection Cookbook</a>
+<a href="SOC-Tool-Buyers-Guide.html"><span class="ch-num">T</span> Tool Buyer's Guide</a>
+<a href="SOC-Manager-Workbook.html"><span class="ch-num">M</span> Manager Workbook</a>
+<a href="SOC-Architecture.html"><span class="ch-num">X</span> SOC Architecture</a>
+</div>
+</header>
+
+<main>
+
+<h1>📕 Preface</h1>
+<p>Welcome, future SOC leader. This handbook distils everything a modern
+<strong>Security Operations Manager</strong> needs: how the SOC is built, how
+detections are authored, how incidents are investigated and resolved, how the team
+operates 24×7, and how the practice provides measurable, board-level value.</p>
+
+<div class="box warn">
+<h3 style="margin-top:0">⚖ Ethical Use Disclaimer</h3>
+<p>The techniques described in this book are for <strong>defensive</strong> purposes only.
+SOC analysts protect systems, monitor traffic, and respond to incidents inside
+their own network perimeter or in client environments under written authorisation.
+Never monitor, probe, or analyse systems you do not own or do not have explicit
+written permission to analyse.</p>
+</div>
+
+<h1>🎯 What You'll Become</h1>
+<div class="grid-3">
+  <div class="card">
+    <h4>📊 Tier-1 Analyst</h4>
+    <p>Monitor alerts, triage escalations, follow playbooks, write your first queries.</p>
+  </div>
+  <div class="card">
+    <h4>🔍 Tier-2 / Hunter</h4>
+    <p>Investigate advanced threats, hunt for IOCs, refine detections.</p>
+  </div>
+  <div class="card">
+    <h4>🎓 Tier-3 / Engineer</h4>
+    <p>Author Sigma rules, build SOAR playbooks, drive purple-team exercises.</p>
+  </div>
+  <div class="card">
+    <h4>👨‍✈️ SOC Lead / Supervisor</h4>
+    <p>Run shifts, manage incident bridge, coach juniors, prepare weekly reports.</p>
+  </div>
+  <div class="card">
+    <h4>👔 SOC Manager</h4>
+    <p>Lead the team, set KPIs, manage budget, report to CISO, drive maturity.</p>
+  </div>
+  <div class="card">
+    <h4>🚀 SOC Director</h4>
+    <p>Set the security operations strategy at enterprise scale.</p>
+  </div>
+</div>
+
+<h1>📖 Quick Navigation — All Parts</h1>
+<div class="parts">
+  <a href="chapters/part1-foundations.html" class="part-card"><strong>PART 1</strong>Foundations of SOC</a>
+  <a href="chapters/part2-siem.html" class="part-card"><strong>PART 2</strong>SIEM &amp; Log Management</a>
+  <a href="chapters/part3-detection.html" class="part-card"><strong>PART 3</strong>Detection Engineering</a>
+  <a href="chapters/part4-threat-intel.html" class="part-card"><strong>PART 4</strong>Threat Intel &amp; Hunting</a>
+  <a href="chapters/part5-ir-playbooks.html" class="part-card"><strong>PART 5</strong>Incident Response &amp; Playbooks</a>
+  <a href="chapters/part6-soar.html" class="part-card"><strong>PART 6</strong>SOAR &amp; Automation</a>
+  <a href="chapters/part7-operations.html" class="part-card"><strong>PART 7</strong>SOC Operations Cadence</a>
+  <a href="chapters/part8-compliance.html" class="part-card"><strong>PART 8</strong>Compliance, Metrics &amp; Reports</a>
+  <a href="chapters/part9-team.html" class="part-card"><strong>PART 9</strong>Team Building</a>
+  <a href="chapters/part10-cases.html" class="part-card"><strong>PART 10</strong>Real Case Scenarios</a>
+  <a href="chapters/part11-career.html" class="part-card"><strong>PART 11</strong>Career Roadmap</a>
+  <a href="Appendix-Reference.html" class="part-card" style="border-left-color:#44bd32"><strong>APPENDIX</strong>Reference &amp; Cheat Sheets</a>
+  <a href="Bonus-Advanced.html" class="part-card" style="border-left-color:#8e44ad"><strong>BONUS</strong>Advanced Topics</a>
+  <a href="Worked-Examples.html" class="part-card" style="border-left-color:#0097e6"><strong>WORKED EXAMPLES</strong>Hour-by-Hour Walkthroughs</a>
+  <a href="Practical-Exercises.html" class="part-card" style="border-left-color:#fbc531"><strong>LABS</strong>Hands-On Exercises</a>
+<a href="SOC-Field-Reference.html" class="part-card" style="border-left-color:#e55039"><strong>FIELD REF</strong>Manager's Quick-Use Cards</a>
+<a href="SOC-Industry-Playbooks.html" class="part-card" style="border-left-color:#8e44ad"><strong>SECTOR</strong>Industry Playbook Library</a>
+<a href="SOC-Detection-Cookbook.html" class="part-card" style="border-left-color:#e84118"><strong>DETECTION LIB</strong>50 Sigma Rules + Annotations</a>
+<a href="SOC-Tool-Buyers-Guide.html" class="part-card" style="border-left-color:#273c75"><strong>BUYERS</strong>SOC Tool Evaluation Guide</a>
+<a href="SOC-Manager-Workbook.html" class="part-card" style="border-left-color:#e1b12c"><strong>WORKBOOK</strong>Templates, Day in Life, Scorecards</a>
+<a href="SOC-Architecture.html" class="part-card" style="border-left-color:#718093"><strong>ARCHITECTURE</strong>Zero-Trust &amp; Layered SOC Plan</a>
+</div>
+
+<h1>📘 How to Use This Book</h1>
+<ul>
+  <li><strong>Tier-1 / new analyst?</strong> Read Part 1 → 2 → 5 → 7 → 11 sequentially.</li>
+  <li><strong>Tier-2 / hunter?</strong> Add Part 3 (detection) + Part 4 (intel) + Appendix.</li>
+  <li><strong>Tier-3 / engineer?</strong> Add Part 6 (SOAR) + Bonus (purple-team).</li>
+  <li><strong>Aspiring manager?</strong> Focus on Part 7 → 8 → 9 → 11 — operations, reporting &amp; people.</li>
+  <li><strong>Director?</strong> Use Part 8 (compliance &amp; metrics) + Part 11 + Case Studies.</li>
+</ul>
+
+<h1>🏆 What Makes This Book Different</h1>
+<div class="box success">
+<ul>
+  <li>✅ <strong>Operations-first</strong> — built around running a real SOC, not abstract theory.</li>
+  <li>✅ <strong>Real-world case scenarios</strong> with how each phase was detected/contained.</li>
+  <li>✅ <strong>Ready-to-use playbooks &amp; templates</strong> (Phish, Ransomware, BEC, Insider, DDoS).</li>
+  <li>✅ <strong>SOC Manager's Calendar</strong> — daily → yearly checklist.</li>
+  <li>✅ <strong>Sigma rule catalogue</strong> with syntax translation to Splunk/ELK.</li>
+  <li>✅ <strong>SOAR code samples</strong> in YAML/JSON so you can copy-paste into Splunk SOAR &amp; Tines.</li>
+  <li>✅ <strong>10 hands-on labs</strong> + 6 worked examples + 12 case rewinds.</li>
+  <li>✅ <strong>Career pathway</strong> from Tier-1 Analyst to SOC Director.</li>
+</ul>
+</div>
+
+<h1>📊 Stats at a Glance</h1>
+<table>
+<thead>
+<tr><th>Section</th><th>Focus</th><th>Time to Read</th></tr>
+</thead>
+<tbody>
+<tr><td>Part 1</td><td>Foundations, roles, lab setup</td><td>~90 min</td></tr>
+<tr><td>Part 2</td><td>SIEM architecture &amp; log onboarding</td><td>~120 min</td></tr>
+<tr><td>Part 3</td><td>Detection engineering &amp; Sigma</td><td>~120 min</td></tr>
+<tr><td>Part 4</td><td>Threat intel platforms &amp; hunting</td><td>~90 min</td></tr>
+<tr><td>Part 5</td><td>IR process &amp; 10 playbooks</td><td>~180 min</td></tr>
+<tr><td>Part 6</td><td>SOAR / CAES automation</td><td>~120 min</td></tr>
+<tr><td>Part 7</td><td>Operational cadence</td><td>~90 min</td></tr>
+<tr><td>Part 8</td><td>Audit-ready reports &amp; metrics</td><td>~90 min</td></tr>
+<tr><td>Part 9</td><td>People &amp; team leadership</td><td>~120 min</td></tr>
+<tr><td>Part 10</td><td>12 historical breach case studies</td><td>~180 min</td></tr>
+<tr><td>Part 11</td><td>Career path &amp; certifications</td><td>~60 min</td></tr>
+<tr><td>Appendix</td><td>Sigma catalogue, queries, glossary</td><td>reference</td></tr>
+<tr><td>Bonus</td><td>Resume, interview prep, automation</td><>~60 min</td></tr>
+<tr><td>Worked Examples</td><td>6 hour-by-hour incident rewinds</td><td>~180 min</td></tr>
+<tr><td>Labs</td><td>50 hours of practice</td><td>hands-on</td></tr>
+</tbody>
+</table>
+
+<div class="box note">
+<h3 style="margin-top:0">🎯 Your Outcome</h3>
+<p>By the final page, you will be equipped to build/operate/lead a SOC; author your
+own detection rules, playbooks and reports; and articulate the value of the SOC to
+executive leadership with metrics that matter.</p>
+</div>
+
+</main>
+
+<nav class="next-prev">
+<a href="#" class="prev">⬅ Previous (none)</a>
+<a href="chapters/part1-foundations.html" class="next">Part 1 — Foundations of SOC</a>
+</nav>
+
+</body>
+</html>

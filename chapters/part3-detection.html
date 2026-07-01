@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Part 3 — Detection Engineering</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="../index.html">🏠 Home</a> &rsaquo; <strong>Part 3 — Detection Engineering</strong>
+</nav>
+
+<header class="part-header">
+<h1>Part 3 — Detection Engineering</h1>
+<p class="subtitle">Author high-fidelity rules, manage them as code, and map them
+back to MITRE ATT&amp;CK. Detection Engineering is the SOC's craft.</p>
+
+<div class="chapters">
+<a href="#c1"><span class="ch-num">1</span> What Is a Detection?</a>
+<a href="#c2"><span class="ch-num">2</span> Detection-as-Code Pipeline</a>
+<a href="#c3"><span class="ch-num">3</span> Sigma Rules (Authoring)</a>
+<a href="#c4"><span class="ch-num">4</span> Translating to Splunk/ELK/Wazuh</a>
+<a href="#c5"><span class="ch-num">5</span> Correlation &amp; Multi-Step</a>
+<a href="#c6"><span class="ch-num">6</span> UEBA &amp; Anomaly Detection</a>
+<a href="#c7"><span class="ch-num">7</span> YARA &amp; File-Based Detections</a>
+<a href="#c8"><span class="ch-num">8</span> EDR / XDR Integrations</a>
+<a href="#c9"><span class="ch-num">9</span> Coverage Mapping (MITRE)</a>
+<a href="#c10"><span class="ch-num">10</span> Testing &amp; Purple-Team</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="c1">Chapter 1 — What Is a Detection?</h1>
+
+<p>A <strong>detection</strong> is an algorithmic statement of hostile behaviour,
+expressed as a query against event data. A good detection is:</p>
+<ul>
+  <li><strong>High-fidelity</strong> — fires only on real bad behaviour.</li>
+  <li><strong>Documented</strong> — has rationale, references, severity, MITRE ID.</li>
+  <li><strong>Testable</strong> — red-team can trigger it reliably.</li>
+  <li><strong>Tunable</strong> — thresholdable, whitelisting, scope-aware.</li>
+  <li><strong>Owned</strong> — a named engineer maintains it.</li>
+</ul>
+
+<div class="scenario">
+<h3>🧠 Real Scenario: Bad Detections Wreak Havoc</h3>
+<p>A detection engineer wrote a rule "alert on any use of
+<code>cmd.exe</code>" without qualifying. Within 12 minutes, the SOC was
+drowning in 14,000 alerts — the SIEM froze, the on-call team burned out,
+two real ransomware alerts <em>were buried</em> in the noise and not seen for
+90 min. The mistake: absence of behavioural narrowing and insufficient
+pre-deployment testing.</p>
+</div>
+
+<h1 id="c2">Chapter 2 — Detection-as-Code Pipeline</h1>
+
+<div class="diagram">
+   Attacker Test       Peer-Review       QA/Test       Deploy to SIEM
+    (Caldera,             (PR/Diff        (staging SIEM)   (via API or
+     Atomic,                                  │            deploy script)
+     manual)                                  │
+        │            │           │           │
+        ▼            ▼           ▼           ▼
+   ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────────┐
+   │ Rule    │  │ Review  │  │ Staging │  │ Production  │
+   │ Repository (Sigma, SPL,KQL,YARA)  │  │ SIEM deploy │
+   └─────────┘  └─────────┘  └─────────┘  └─────────────┘
+       │            │           │           │
+       └────── PR pipeline (GitHub Actions / GitLab CI) ───┘
+</div>
+
+<h3>Key Practices</h3>
+<ul>
+  <li><strong>One repo, one namespace per data tier</strong> (e.g.
+    <code>/rules/windows/process_create/</code>).</li>
+  <li>Every rule has a <strong>README stub</strong> with rationale, references,
+    MITRE TTP, false-positive scenarios, test plan.</li>
+  <li><strong>CI rule validation</strong> (Sigma → SIGMAC, conversion tool).</li>
+  <li><strong>Staging deployment</strong> on a separate SIEM, only promoted
+    after blue-green validation.</li>
+  <li><strong>Versioning</strong> tied to SIEM environment, allowing rollback.</li>
+</ul>
+
+<h1 id="c3">Chapter 3 — Sigma Rules (Authoring)</h1>
+
+<p><a href="https://github.com/SigmaHQ/sigma">Sigma</a> is a vendor-neutral, YAML
+signature language for log events. Built for sharing.</p>
+
+<h3>Skeleton</h3>
+<pre><code class="code">title: Suspicious Encoded PowerShell Execution
+id: a0f8b7d4-9d2e-4d1b-87e5-a9a05c0e21ad
+status: stable
+description: &amp;DESCRIPTION&amp;
+  Detects the use of PowerShell's -EncodedCommand parameter with a payload
+  longer than 40 characters - common obfuscation by attacker tooling.
+references:
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://example.local/socblog/ps-encoded-cmd
+author: SOC Detection Team
+date: 2024/12/15
+modified: 2024/12/20
+tags:
+  - attack.execution
+  - attack.t1059.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|contains:
+      - '-EncodedCommand'
+      - '-enc '
+      - '-e '
+  filter_known_admin:
+    User|contains:
+      - 'svc-admin'
+      - '\SCCM-'
+  condition: selection and not filter_known_admin
+fields:
+  - User
+  - CommandLine
+  - ParentImage
+falsepositives:
+  - Some legacy admin scripts use Base64-encoded parameters
+  - SCCM task sequences ship encoded PowerShell
+level: high
+</code></pre>
+
+<h3>Sigma Modifiers You'll Use Daily</h3>
+
+<table>
+<thead>
+<tr><th>Modifier</th><th>Behaviour</th><th>Example</th></tr>
+</thead>
+<tbody>
+<tr><td><code>|contains</code></td><td>substring</td><td><code>CommandLine|contains: '-enc'</code></td></tr>
+<tr><td><code>|startswith</code></td><td>prefix</td><td><code>Image|startswith: 'C:\\Windows'</code></td></tr>
+<tr><td><code>|endswith</code></td><td>suffix</td><td><code>Image|endswith: '\\powershell.exe'</code></td></tr>
+<tr><td><code>|re</code></td><td>regex</td><td><code>CommandLine|re: '(?i)wmi.*privesc'</code></td></tr>
+<tr><td><code>|all</code></td><td>all entries in list</td><td><code>Image|all|contains: ['\\','winword.exe']</code></td></tr>
+<tr><td><code>|cidr</code></td><td>CIDR match</td><td><code>dst_ip|cidr: '10.0.0.0/8'</code></td></tr>
+</tbody>
+</table>
+
+<h1 id="c4">Chapter 4 — Translating to Splunk/ELK/Wazuh</h1>
+
+<h3>Splunk SPL (using sigmac)</h3>
+<pre><code class="cmd">$ pip install sigmatools
+$ sigmac --target splunk Suspicious_Encoded_Powershell.yml
+
+# Output SPL:
+(index=windows source="WinEventLog:Microsoft-Windows-Sysmon/Operational"
+ EventCode=1)
+(CommandLine="*-EncodedCommand*" OR CommandLine="*-enc *" OR CommandLine="*-e *")
+( Image="*\\powershell.exe" OR Image="*\\pwsh.exe" )
+NOT (User="*svc-admin*" OR User="*\\SCCM-*")
+| fields User CommandLine ParentImage
+</code></pre>
+
+<h3>Elastic KQL (same Sigma rule)</h3>
+<pre><code class="cmd">$ sigmac --target lucene Suspicious_Encoded_Powershell.yml
+
+# Output:
+(event.code: "1"
+  AND (process.command_line: ("*-EncodedCommand*" OR "*-enc *" OR "*-e *"))
+  AND (process.name: ("*\\powershell.exe" OR "*\\pwsh.exe"))
+)
+NOT (user.name: ("*svc-admin*" OR "*\\SCCM-*"))
+</code></pre>
+
+<h3>Wazuh rules (manual)</h3>
+<pre><code class="code">&lt;rule id="100200" level="13"&gt;
+  &lt;if_sid&gt;61603&lt;/if_sid&gt;     &lt;!-- Sysmon Event 1 parent --&gt;
+  &lt;field name="win.eventdata.image"&gt;\\powershell.exe&lt;/field&gt;
+  &lt;field name="win.eventdata.commandLine"&gt;.*-e(nc|ncodedcommand|ncodema)?\s[A-Za-z0-9+/=]{40,}.*&lt;/field&gt;
+  &lt;options&gt;alert_by_interval&gt;5m&lt;/options&gt;
+  &lt;description&gt;Encoded PowerShell: $(win.eventdata.commandLine)&lt;/description&gt;
+&lt;/rule&gt;
+</code></pre>
+
+<h1 id="c5">Chapter 5 — Correlation &amp; Multi-Step</h1>
+
+<p>Single-event detections are weak. Real attacks chain steps. Correlate them.</p>
+
+<h3>Splunk: Transactional Correlation</h3>
+<pre><code class="cmd">-- User logs in, then immediately edits firewall DSC, then opens RDP port 3389
+index=auth user=* action=success 
+| join type=left user [search index=sysmon EventCode=1 process="powershell.exe" 
+    CommandLine="*Set-NetFirewallRule*"] 
+| join type=left user [search index=fwlog action=permit destination_port=3389]
+| where (login_time &lt; powershell_time &lt; login_time+5m) 
+  AND (login_time &lt; firewall_time &lt; login_time+10m)
+</code></pre>
+
+<h3>Splunk: Lookup-driven risk scoring</h3>
+<pre><code class="cmd">index=windows EventCode=4625 
+| stats count(eval(action="failure")) AS failed,
+        dc(src) AS distinct_src
+        by user 
+| eval risk_score = (failed * 2) + (distinct_src * 0.5) 
+| where risk_score &gt; 10
+</code></pre>
+
+<h3>Elastic Risk Engine</h3>
+<pre><code class="code"># rules/_risk_score.yml
+name: privilege escalation attempt
+type: query
+query: |
+  event.category:authentication AND
+  event.outcome:failure
+risk_score: 30
+</code></pre>
+
+<h3>Wazuh: Multi-event Temporal Rule</h3>
+<pre><code class="code">&lt;!-- Two events within 60 s, distinct user --&gt;
+&lt;rule id="100300" level="14" frequency="2" timeframe="60"&gt;
+  &lt;if_matched_sid&gt;100200&lt;/if_matched_sid&gt;
+  &lt;if_matched_sid&gt;60110&lt;/if_matched_sid&gt;  &lt;!-- Successful login --&gt;
+  &lt;different_field&gt;user&lt;/different_field&gt;
+  &lt;description&gt;Encoded PowerShell followed by new login - possible handover&lt;/description&gt;
+&lt;/rule&gt;
+</code></pre>
+
+<h3>Correlation Pitfalls</h3>
+<ul class="checklist">
+  <li>Ensure timestamps are normalised across sources (NTP).</li>
+  <li>Counter for "noise amplifiers" — at most 100 events/min per rule.</li>
+  <li>Always bound time windows — never open-ended joins.</li>
+  <li>Test correlation rules with a deliberately large event burst.</li>
+</ul>
+
+<h1 id="c6">Chapter 6 — UEBA &amp; Anomaly Detection</h1>
+
+<p>User &amp; Entity Behaviour Analytics sits <strong>above</strong> rule-based
+detections. UEBA establishes baselines of "normal" and alerts on deviation.</p>
+
+<table>
+<thead>
+<tr><th>Algorithm</th><th>Catches</th><th>Risk</th></tr>
+</thead>
+<tbody>
+<tr><td>Unusual logon hours</td><td>Anomalous access</td><td>Proxies via VPN=false positives</td></tr>
+<tr><td>Unusual geography</td><td>Stolen credentials, MFA bypass</td><td>Travel business users</td></tr>
+<tr><td>Spike in data download</td><td>Insider threat, ATO</td><td>Reporting windows</td></tr>
+<tr><td>Unusual chained actions</td><td>Compromise with multiple anomalies</td><td>False positives during celebration</td></tr>
+<tr><td>Peer group outlier</td><td>Insider w/ privileged access</td><td>Stale baselines</td></tr>
+</tbody>
+</table>
+
+<h3>Where UEBA Shines</h3>
+<ol>
+  <li><strong>Detect unknown</strong> — anomaly vs. signature.</li>
+  <li><strong>Add score, not alert</strong> — risk-engine downstream of detection rules.</li>
+  <li><strong>Success stories</strong> — Capital One breach detected via UEBA volume anomaly.</li>
+</ol>
+
+<h3>Where It Doesn't</h3>
+<ul>
+  <li><strong>Low-quality entity baselines</strong> — never trusts a SIEM-less raw data lake.</li>
+  <li><strong>Pattern over frequency</strong> — UEBA loves "more than usual", but
+    real adversary uses <em>less</em> (low-and-slow).</li>
+  <li><strong>Privileged systems</strong> — dbadmin daily 1 GB export might be
+    normal; UEBA without business context is blind here.</li>
+</ul>
+
+<h1 id="c7">Chapter 7 — YARA &amp; File-Based Detections</h1>
+
+<p>YARA matches files (binaries, configs) by their content. SOC uses it to
+identify malware samples from EDR, web proxy, or MFT triage.</p>
+
+<pre><code class="code">rule cobaltstrike_beacon_strings
+{
+    meta:
+        author = "SOC Detection Team"
+        description = "Cobalt Strike default beacon string"
+        ttp = "T1071.001"
+    strings:
+        $a = "%s as %s\\%s: %d"
+        $b = "beacon.dll"
+        $c = { 4D 5A 90 00 03 00 }     // MZ
+    condition:
+        uint16(0) == 0x5A4D and ($a or $b) and filesize &lt; 5MB
+}
+</code></pre>
+
+<h3>SOC File-Based Detection Sources</h3>
+<table>
+<thead>
+<tr><th>Source</th><th>What</th></tr>
+</thead>
+<tbody>
+<tr><td>EDR file submission</td><td>Quarantined binaries</td></tr>
+<tr><td>Sandbox detonation</td><td>Any.Run / Joe Sandbox output</td></tr>
+<tr><td>Email attachment scanner</td><td>Pre-delivery samples</td></tr>
+<tr><td>Web proxy</td><td>Downloaded EXE/DOC</td></tr>
+<tr><td>Boomerang (memory dump)</td><td>Memory-resident malware</td></tr>
+</tbody>
+</table>
+
+<h1 id="c8">Chapter 8 — EDR / XDR Integrations</h1>
+
+<p>Modern SOC ingests from Endpoint Detection &amp; Response tools to enhance
+process, file, network, and registry visibility.</p>
+
+<h3>Common EDRs &amp; SIEM Forwarding</h3>
+<table>
+<thead>
+<tr><th>EDR</th><th>Forwarder method</th><th>Logs to ship</th></tr>
+</thead>
+<tbody>
+<tr><td>CrowdStrike Falcon</td><td>Splunk Add-on / Falcon Data Replicator</td><td>Process, DNS, Network, Detection Summary</td></tr>
+<tr><td>SentinelOne Singularity</td><td>SentinelOne Cloud Funnel via S3</td><td>Process, Threat, Story</td></tr>
+<tr><td>Microsoft Defender for Endpoint</td><td>M365D → Sentinel native</td><td>Alert, Process, File, Network</td></tr>
+<tr><td>Trend Vision One</td><td>Syslog + API</td><td>Detection, file, URL</td></tr>
+<tr><td>Carbon Black Cloud</td><td>Event Forwarder</td><td>Alert, process ancestry</td></tr>
+<tr><td>Sophos Intercept X</td><td>SIEM Integration pack</td><td>Detection, file, network</td></tr>
+</tbody>
+</table>
+
+<h1 id="c9">Chapter 9 — Coverage Mapping (MITRE)</h1>
+
+<p>Use the <a href="https://mitre-attack.github.io/attack-navigator/">ATT&amp;CK
+Navigator</a> to visualise detection coverage.</p>
+
+<h3>Building Coverage</h3>
+<ol>
+  <li>Open Navigator layer template.</li>
+  <li>For each detection rule, click technique → colour it green if high-fidelity,
+    yellow if medium, red if low coverage, grey if no rule.</li>
+  <li>Save JSON; commit alongside the rule repo.</li>
+  <li>Run nightly CI: report coverage % per tactic.</li>
+</ol>
+
+<h3>Targets</h3>
+<table>
+<thead>
+<tr><th>Phase</th><th>Coverage goal</th></tr>
+</thead>
+<tbody>
+<tr><td>Initial 3 months</td><td>60% of techniques high</td></tr>
+<tr><td>6-12 months</td><td>75%</td></tr>
+<tr><td>Mature</td><td>90% of enterprise-relevant techniques</td></tr>
+</tbody>
+</table>
+
+<h3>Coverage Heatmap Demo</h3>
+<div class="diagram">
+Tactic   │  ▓  ▓  ▓  ░  ▓  ▓  ▓  ▓  ▓  ░  ▓  ▓  ▓  ▓  ▓  ░  ▓
+Initial  │  ▓▓ ▓▓ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ░░ ▓▓
+Execution│  ▓▓ ▓▓ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓
+Persist. │  ▓▓ ▓▓ ░░ ░░ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ░░ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ░░ ▓▓
+PrivEsc  │  ▓▓ ▓▓ ▓▓ ░░ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ░░ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓
+Defense E│  ▓▓ ▓▓ ░░ ░░ ▓▓ ░░ ▓▓ ░░ ▓▓ ░░ ▓▓ ░░ ▓▓ ▓▓ ░░ ░░ ▓▓
+CredAcc. │  ▓▓ ▓▓ ▓▓ ░░ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓
+Discovery│  ▓▓ ▓▓ ▓▓ ░░ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓
+LateralM │  ▓▓ ▓▓ ▓▓ ░░ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓
+Collect. │  ▓▓ ░░ ░░ ░░ ▓▓ ░░ ░░ ▓▓ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ░░ ▓▓
+Exfil.   │  ▓▓ ▓▓ ▓▓ ░░ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓
+CommandC │  ▓▓ ▓▓ ▓▓ ░░ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓ ▓▓
+Impact   │  ▓▓ ▓▓ ▓▓ ░░ ▓▓ ░░ ▓▓ ▓▓ ▓▓ ░░ ▓▓ ░░ ▓▓ ▓▓ ░░ ░░ ▓▓
+Legend:   ▓▓=high-fidelity detection    ░░=weak / no detection
+</div>
+
+<h1 id="c10">Chapter 10 — Testing &amp; Purple-Team</h1>
+
+<p>A detection that isn't tested breaks silently when the source version changes,
+when fields shift, when the underlying process gets renamed.</p>
+
+<h3>Testing Pyramid</h3>
+<ol>
+  <li><strong>Unit test</strong> — replay a single event into the SIEM via
+    <code>curl -d @event.json http://siem-api</code>. Confirm it triggers.</li>
+  <li><strong>Integration test</strong> — replay 30 events; confirm dedup and correlation.</li>
+  <li><strong>Adversary emulation</strong> — use Atomic Red Team or Caldera to mimic
+    real TTP, run detection in test SIEM.</li>
+  <li><strong>Continuous purple team</strong> — schedule quarterly red team exercises against
+    your own detection set.</li>
+</ol>
+
+<h3>Atomic Red Team Sample (T1059.001 in PowerShell)</h3>
+<pre><code class="cmd">$ IEX (New-Object Net.Webclient).DownloadString('https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/atomics/T1059.001/T1059.001.md')
+$ Invoke-AtomicTest T1059.001 -ShowDetails
+
+# Or invoke directly
+$ Invoke-AtomicTest T1059.001 -TestNumbers 1
+</code></pre>
+
+<h3>Living-off-the-Land Binaries (LOLBAS) for Testing</h3>
+<p>If your rule matches <code>rundll32.exe</code> with
+<code>ShellExec_RunDLL</code>, you can use any LOLBin in
+<a href="https://lolbas-project.github.io/">lolbas-project.github.io</a> to safely
+trigger during purple-team exercises.</p>
+
+<h3>Purple-Team Post-Mortem Report (per MITRE)</h3>
+<table>
+<thead>
+<tr><th>TTP</th><th>Detection Fired?</th><th>Time-to-Alert</th><th>Action</th></tr>
+</thead>
+<tbody>
+<tr><td>T1059.001 PowerShell</td><td>✅ Yes</td><td>1 m 30 s</td><td>Add correlation</td></tr>
+<tr><td>T1053.005 Scheduled Task</td><td>❌ No</td><td>—</td><td>Author rule</td></tr>
+<tr><td>T1003.001 LSASS Dump</td><td>✅ Yes</td><td>15 s</td><td>Tune threshold</td></tr>
+<tr><td>T1071.001 Web Protocol C2</td><td>⚠ Partial</td><td>10 m</td><td>Add DNS enrichment</td></tr>
+</tbody>
+</table>
+
+<h1>📌 Recap</h1>
+<ul class="checklist">
+  <li>A detection is a tested, attributable machine-watchable rule.</li>
+  <li>Treat it as code: PR, version, lint, deploy, monitor.</li>
+  <li>Sigma → translate to Splunk/ELK via sigmac; never hand-write.</li>
+  <li>Use correlation for multi-step attacks — single events miss too much.</li>
+  <li>UEBA complements signature rules; never replaces.</li>
+  <li>YARA + EDR feed the file content layer.</li>
+  <li>Map everything to MITRE ATT&amp;CK to communicate coverage.</li>
+  <li>Test every rule — Atomic, Caldera, replay, or purple-team.</li>
+</ul>
+
+<p>Next → <a href="part4-threat-intel.html">Part 4 — Threat Intelligence &amp; Hunting</a>.</p>
+
+</main>
+
+<nav class="next-prev">
+<a href="part2-siem.html" class="prev">⬅ Part 2</a>
+<a href="part4-threat-intel.html" class="next">Part 4 — Threat Intel &amp; Hunting</a>
+</nav>
+
+</body>
+</html>

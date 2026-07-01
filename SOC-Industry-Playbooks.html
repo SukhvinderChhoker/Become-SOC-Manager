@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Industry Playbook Library — Deep-Dive Playbooks by Sector</title>
+<link rel="stylesheet" href="chapters/style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="index.html">🏠 Home</a> &rsaquo; <strong>Industry Playbook Library</strong>
+</nav>
+
+<header class="part-header">
+<h1>🏛 Industry Playbook Library — Deep-Dive</h1>
+<p class="subtitle">Eight industry-specific responses for the SOC Manager who
+operates in a regulated vertical. Each is more thorough than the standard
+playbook in Part 5.</p>
+
+<div class="chapters">
+<a href="#p1"><span class="ch-num">1</span> Banking &amp; FinTech</a>
+<a href="#p2"><span class="ch-num">2</span> Healthcare (PHI)</a>
+<a href="#p3"><span class="ch-num">3</span> Government / Federal</a>
+<a href="#p4"><span class="ch-num">4</span> Retail &amp; E-Commerce</a>
+<a href="#p5"><span class="ch-num">5</span> Energy &amp; Utilities (OT)</a>
+<a href="#p6"><span class="ch-num">6</span> Manufacturing (ICS)</a>
+<a href="#p7"><span class="ch-num">7</span> Higher Education</a>
+<a href="#p8"><span class="ch-num">8</span> SaaS / Tech</a>
+<a href="#p9"><span class="ch-num">9</span> Telecom</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="p1">Industry 1 — Banking &amp; FinTech</h1>
+
+<h3>Top Threats</h3>
+<ul>
+  <li>Phishing-driven wire fraud (BEC)</li>
+  <li>Ransomware on a controller or back-office system (e.g., accounting)</li>
+  <li>Account takeover of customer portal (ATO)</li>
+  <li>Insider fraud — privileged employee abuse</li>
+  <li>DDoS extortion (Lazarus / CoomingProject)</li>
+</ul>
+
+<h3>Regulator Timers</h3>
+<ul>
+  <li>PCI-DSS: 1 hour for CIRT contact.</li>
+  <li>GLBA / NY DFS: 72 hours.</li>
+  <li>SAMA (KSA): 24 hours for any ICT incident.</li>
+  <li>FCA (UK): 72 hours.</li>
+</ul>
+
+<h3>SLA Hits</h3>
+<table>
+<thead>
+<tr><th>Detection type</th><th>MTTC target</th><th>MTTR target</th></tr>
+</thead>
+<tbody>
+<tr><td>Wire-fraud BEC</td><td>15 min</td><td>30 min</td></tr>
+<tr><td>Ransomware</td><td>30 min</td><td>4 h</td></tr>
+<tr><td>Customer ATO</td><td>10 min</td><td>2 h</td></tr>
+<tr><td>DDoS attack</td><td>5 min</td><td>15 min detect</td></tr>
+</tbody>
+</table>
+
+<h3>Specific Playbook: Wire-Fraud BEC at 20:00</h3>
+
+<ol>
+  <li>CFO phones the SOC: "Senior VP just received an email from CFO1@bank-corp.com — change of bank details for next month's vendor payout."</li>
+  <li>SOC Tier-1 records the original email + headers + reverse-DMARC.</li>
+  <li>Tier-2 pulls mailbox: UC Email tracker. Result: this was a clean impersonation email, but our SOC missed the typo-square domain.</li>
+  <li>SOAR playbook locks all inbox rules, resets password via IdP, revokes OAuth tokens.</li>
+  <li>Bank call to verify phone call + callback on offline verified number.</li>
+  <li>If payment sent: bank reverses wire in 24 h (with trace number).</li>
+  <li>If payment NOT sent: mark closed; add Sigma rule for fan-in inbox rules.</li>
+  <li>Awareness: phishing simulation to all finance.</li>
+</ol>
+
+<h3>Runbook Checklist</h3>
+<ul class="checklist">
+<li>DMARC, DKIM, SPF enforced (record score monthly)</li>
+<li>Phone-callback requirement on payment changes</li>
+<li>Single-quiet-time policy on payment instructions</li>
+<li>Two-person rule on payments &gt; $50 K</li>
+</ul>
+
+<h1 id="p2">Industry 2 — Healthcare (PHI)</h1>
+
+<h3>Top Threats</h3>
+<ul>
+  <li>Ransomware against EHR (Electronic Health Record) — most impactful.</li>
+  <li>Phishing campaign targeting admin staff.</li>
+  <li>Insider snooping (HIPAA breach).</li>
+  <li>3rd-party lab/billing vendor compromise.</li>
+</ul>
+
+<h3>Regulators</h3>
+<ul>
+  <li>HHS / OCR (US): 60 days for breaches &gt; 500 individuals.</li>
+  <li>State health breach laws (additional).</li>
+  <li>EU MDR (medical devices), GDPR (data).</li>
+</ul>
+
+<h3>Critical Pitfalls</h3>
+<ul>
+  <li>Hospitals cannot tolerate EHR downtime.</li>
+  <li>Personal devices used for clinical work.</li>
+  <li>Many connected medical devices with outdated firmware.</li>
+</ul>
+
+<h3>Specific Playbook: Ransomware Hits EHR Server</h3>
+
+<ol>
+  <li>EDR alert: EHR server shows high-velocity file renames.</li>
+  <li>EDR isolation triggered within 40 seconds (SOAR).</li>
+  <li>SOC manager pages CIO + CMO + Risk Management.</li>
+  <li>Backup verification: last good snapshot 6 hours old.</li>
+  <li>EHR downtime procedure initiated: paper-based medication, downtime procedures per HIPAA.</li>
+  <li>IT rebuilds EHR from gold image + restore.</li>
+  <li>HIPAA breach notification analysis within 24 hours.</li>
+  <li>OCR notification &gt; 500 patients within 60 days.</li>
+  <li>Post-mortem — tighten detection on EHR subnets.</li>
+</ol>
+
+<h3>Runbook Checklist</h3>
+<ul class="checklist">
+<li>Downtime procedures documented &amp; trained</li>
+<li>Backup tested monthly (NOT validated-by-paper only)</li>
+<li>EHR segmentation enforced</li>
+<li>Tablets/PDA devices logged &amp; audited</li>
+</ul>
+
+<h1 id="p3">Industry 3 — Government / Federal</h1>
+
+<h3>Top Threats</h3>
+<ul>
+  <li>APT (state-sponsored) targeting critical infrastructure.</li>
+  <li>Insider leaks (Snowden-style).</li>
+  <li>DDoS by hacktivists.</li>
+  <li>Ransomware on agency systems.</li>
+</ul>
+
+<h3>Compliance</h3>
+<ul>
+  <li>FISMA / NIST 800-53 / FedRAMP (US)</li>
+  <li>CIRCIA reporting.</li>
+  <li>CISA binding operational directives.</li>
+</ul>
+
+<h3>Specific Playbook: APT Infiltration</h3>
+
+<ol>
+  <li>Sensor logs anomaly: 4 GB upload to external cloud at 03:00.</li>
+  <li>SOC notification: ACAS hits mismatch; user agent suspicious.</li>
+  <li>Coordination with CISA + FBI field office.</li>
+  <li>TLP:RED handoffs across agencies.</li>
+  <li>Detailed reporting within CIRCIA 72-hour window.</li>
+</ol>
+
+<h3>Runbook Checklist</h3>
+<ul class="checklist">
+<li>Insider threat programme (e.g., USG Insider Threat Task Force).</li>
+<li>CISA emergency directive (ED-XX) implementation.</li>
+<li>TLP-compliant disclosure to inter-agency peers.</li>
+</ul>
+
+<h1 id="p4">Industry 4 — Retail &amp; E-Commerce</h1>
+
+<h3>Top Threats</h3>
+<ul>
+  <li>POS malware (memory-scraping).</li>
+  <li>E-commerce checkout hijack.</li>
+  <li>Inventory fraud + gift card fraud.</li>
+  <li>Log4Shell / 0-day against unpatched legacy.</li>
+</ul>
+
+<h3>Compliance</h3>
+<ul>
+  <li>PCI-DSS v4.0 (mandatory)</li>
+  <li>CCPA / GDPR (customer data)</li>
+</ul>
+
+<h3>Specific Playbook: POS Memory Scraping</h3>
+
+<ol>
+  <li>Network IDS detects anomalous outbound TCP from POS to non-POS subnet.</li>
+  <li>POS isolation from network.</li>
+  <li>Forensic image of POS terminal.</li>
+  <li>Determine cardholder data exposure scope.</li>
+  <li>PCI-DSS incident response &amp; forensic investigator engaged.</li>
+  <li>Card brand (Visa/MC) notification within 24 h.</li>
+  <li>Processor/forensic examiner on site within 5 days.</li>
+</ol>
+
+<h3>Runbook Checklist</h3>
+<ul class="checklist">
+<li>P2PE validated POS devices.</li>
+<li>PCI segmentation enforced.</li>
+<li>Card-data vault encrypted and access-controlled.</li>
+</ul>
+
+<h1 id="p5">Industry 5 — Energy &amp; Utilities (OT)</h1>
+
+<h3>Top Threats</h3>
+<ul>
+  <li>ICS-specific APT (TRITON, Industroyer).</li>
+  <li>Ransomware crossing IT-OT boundary.</li>
+  <li>Phishing on top of ICS phishing awareness.</li>
+</ul>
+
+<h3>Regulators</h3>
+<ul>
+  <li>NERC CIP (US, electric).</li>
+  <li>NIS2 (EU).</li>
+  <li>TSA Pipeline Directive (US).</li>
+</ul>
+
+<h3>Specific Playbook: IT/OT IT-&gt;OT Pivots</h3>
+
+<ol>
+  <li>SOC IT-side SIEM detects reconnaissance of OT jump host.</li>
+  <li>Immediate firebreak — block IT/OT boundary except defined traffic.</li>
+  <li>OT SMEs assess safety impact.</li>
+  <li>ICS-CERT notification (within 24h for designated systems).</li>
+  <li>Hard reset of OT credentials (separately, not from DC).</li>
+</ol>
+
+<h3>Runbook Checklist</h3>
+<ul class="checklist">
+<li>IT/OT segmentation enforced (Conduit zones per ISA/IEC 62443).</li>
+<li>ICS-aware IDS in place (e.g., Nozomi, Claroty, Dragos).</li>
+<li>No shared admin accounts.</li>
+<li>Operational drill for "OT safety + IT compromise".</li>
+</ul>
+
+<h1 id="p6">Industry 6 — Manufacturing (ICS / SCADA)</h1>
+
+<h3>Top Threats</h3>
+<ul>
+  <li>Ransomware halting production.</li>
+  <li>Phantom C-level phishing of plant manager.</li>
+  <li>Vendor remote-access compromise.</li>
+</ul>
+
+<h3>Specific Playbook: Production Ransomware</h3>
+
+<ol>
+  <li>Plant reports "shop floor PC inside MES gone blue-screened, files renamed"</li>
+  <li>SOC Tier-3 escalates immediately to Plant IT + Safety Officer</li>
+  <li>Safety &gt; data. Plant shutdown authorised by HSE Manager (if explicit ICS impact likely)</li>
+  <li>Plant network isolated at perimeter; jump host quarantined.</li>
+  <li>Backups checked — last gold image offsite.</li>
+  <li>Plant identity / SCADA rebooted from offline backup.</li>
+  <li>Production resumed in maintenance window.</li>
+</ol>
+
+<h3>Runbook Checklist</h3>
+<ul class="checklist">
+<li>Plant firewall rules reviewed quarterly.</li>
+<li>Vendor remote-access via MFA + dedicated jump + session record.</li>
+<li>OT backups offline, tested.</li>
+</ul>
+
+<h1 id="p7">Industry 7 — Higher Education</h1>
+
+<h3>Top Threats</h3>
+<ul>
+  <li>Ransomware (prolific — Higher Ed among most-hit sectors).</li>
+  <li>Research data theft (nation-state).</li>
+  <li>Insider student/staff fraud.</li>
+  <li>DDoS by hacktivists.</li>
+</ul>
+
+<h3>Specific Playbook: Research Lab Compromise</h3>
+
+<ol>
+  <li>SOC Tier-2 detects beaconing from research-grade host.</li>
+  <li>Identify data class: export-controlled (ITAR/EAR) vs. sensitive personal vs. ordinary.</li>
+  <li>If export-controlled: notify research integrity officer + DoS (export).</li>
+  <li>SOC isolates host; pulls MFT timeline.</li>
+</ol>
+
+<h3>Runbook Checklist</h3>
+<ul class="checklist">
+<li>Faculty awareness training mandatory (annual).</li>
+<li>Research data backup separation (3-2-1).</li>
+<li>DDoS protection via upstream ISP / scrubbing service.</li>
+</ul>
+
+<h1 id="p8">Industry 8 — SaaS / Tech</h1>
+
+<h3>Top Threats</h3>
+<ul>
+  <li>Source code theft.</li>
+  <li>Customer data exposure.</li>
+  <li>OAuth app abuse.</li>
+  <li>CI/CD pipeline compromise.</li>
+</ul>
+
+<h3>Specific Playbook: GitHub Token Compromise</h3>
+
+<ol>
+  <li>GitHub audit log alert: push from unfamiliar IP.</li>
+  <li>Token rotation triggered via SOAR.</li>
+  <li>Push events reviewed by security engineer.</li>
+  <li>If malicious commits detected: revert + re-deploy.</li>
+  <li>Verify build pipeline integrity (checksums + SBOM).</li>
+</ol>
+
+<h3>Runbook Checklist</h3>
+<ul class="checklist">
+<li>Source code signed &amp; verified at CI/CD.</li>
+<li>Token rotation policy (90 d max).</li>
+<li>OAuth allowlist for CI vendor apps.</li>
+</ul>
+
+<h1 id="p9">Industry 9 — Telecom</h1>
+
+<h3>Top Threats</h3>
+<ul>
+  <li>SS7/Diameter core network exploitation.</li>
+  <li>Subscriber data theft.</li>
+  <li>Rogue base station / SIM swap.</li>
+  <li>BGP hijack.</li>
+</ul>
+
+<h3>Specific Playbook: BGP Hijack Detection</h3>
+
+<ol>
+  <li>BGPmon / ThousandEyes alert: prefix announced from unexpected origin.</li>
+  <li>Coordinate with upstream &amp; RPKI registry.</li>
+  <li>Withdraw prepend.</li>
+  <li>Block impact on subscribers at network ingress.</li>
+</ol>
+
+<h3>Runbook Checklist</h3>
+<ul class="checklist">
+<li>RPKI valid origin for own prefixes.</li>
+<li>AS-path filtering on edge.</li>
+<li>Real-time ROA monitoring.</li>
+</ul>
+
+<h1>📌 Recap</h1>
+<h1>More Industries &middot; Quick-Reference Cards</h1>
+
+<h3>Pharmaceuticals &amp; Life Sciences</h3>
+<p>Regulators: FDA, EMA, NMPA. HIPAA for trials; GDPR; GxP for validated systems.</p>
+<ul>
+  <li>Detect clinical-trial-data exfil.</li>
+  <li>Monitor validated systems for unauthorised change.</li>
+  <li>Tabletop: ransomware during submission window.</li>
+</ul>
+
+<h3>Insurance</h3>
+<p>Regulators: NYDFS, NAIC, Solvency II.</p>
+<ul>
+  <li>Detect underwriter credential abuse.</li>
+  <li>Detect claims processor mass policy pull.</li>
+  <li>Tabletop: exfiltration before claim denial.</li>
+</ul>
+
+<h3>Aviation &amp; Aerospace</h3>
+<p>Regulators: FAA, EASA. ITAR/EAR for defence.</p>
+<ul>
+  <li>Monitor runway lighting + security OT.</li>
+  <li>Detect ITAR data movement.</li>
+  <li>Tabletop: ground-services ransomware.</li>
+</ul>
+
+<h3>Maritime &amp; Ports</h3>
+<p>Regulators: IMO, USCG.</p>
+<ul>
+  <li>Detect vessel traffic tampering.</li>
+  <li>Detect crane-control ransomware.</li>
+  <li>Tabletop: ransomware in port ops.</li>
+</ul>
+
+<h3>Media &amp; Entertainment</h3>
+<p>Regulators: FTC, FCC. Most attack: pre-release leak.</p>
+<ul>
+  <li>Detect pre-release access.</li>
+  <li>Detect studio env compromise.</li>
+  <li>Tabletop: weekly release leak.</li>
+</ul>
+
+<h3>Critical National Infrastructure</h3>
+<p>Regulators: CISA, NCSC, ENISA.</p>
+<ul>
+  <li>Always-on OT detection.</li>
+  <li>Purdue-model segmentation enforcement.</li>
+  <li>Tabletop: ICS-level shutdown.</li>
+</ul>
+
+<h3>Logistics &amp; Shipping</h3>
+<p>Regulators: DOT, FMCSA (US); GDPR for shipment data.</p>
+<ul>
+  <li>Detect TMS manipulation.</li>
+  <li>Detect WMS credential abuse.</li>
+  <li>Tabletop: holiday season ransomware.</li>
+</ul>
+
+<h1>Cross-Industry Deep-Dive &middot; Tabletop Calendar</h1>
+
+<table class="matrix">
+<thead><tr><th>Quarter</th><th>Industry-flavor</th><th>Theme</th></tr></thead>
+<tbody>
+<tr><td>Q1</td><td>Bank/FinTech</td><td>Ransomware w/ recovery</td></tr>
+<tr><td>Q1</td><td>Healthcare</td><td>BEC + payroll diversion</td></tr>
+<tr><td>Q2</td><td>Federal</td><td>Supply-chain compromise</td></tr>
+<tr><td>Q2</td><td>Manufacturing</td><td>IT/OT line-stop</td></tr>
+<tr><td>Q3</td><td>HigherEd</td><td>Ransomware w/ research</td></tr>
+<tr><td>Q3</td><td>Energy</td><td>OT shutdown demand</td></tr>
+<tr><td>Q4</td><td>Retail</td><td>Black-Friday DDoS</td></tr>
+<tr><td>Q4</td><td>SaaS/Tech</td><td>OAuth grant abuse</td></tr>
+</tbody>
+</table>
+
+<h1>Industry-Specific Detection Priorities</h1>
+
+<p>When you join a SOC, ask: "Which industry &amp; which regulator drives"? Map their risk appetite to your detection priorities.</p>
+
+<table class="matrix">
+<thead><tr><th>Industry</th><th>Top Detection Priority</th><th>Top Mitigation</th></tr></thead>
+<tbody>
+<tr><td>Banking</td><td>Wire-fraud + BEC</td><td>Out-of-band verification</td></tr>
+<tr><td>Healthcare</td><td>PHI bulk access</td><td>DLP + UEBA</td></tr>
+<tr><td>Federal</td><td>Supply-chain</td><td>SBOM + audit</td></tr>
+<tr><td>Retail</td><td>POS malware</td><td>FIM on POS</td></tr>
+<tr><td>Energy</td><td>OT comms anomalies</td><td>Purdue segmentation</td></tr>
+<tr><td>SaaS</td><td>OAuth grant</td><td>Risk-based consent</td></tr>
+</tbody>
+</table>
+
+<ul class="checklist">
+<li>Each sector has signature incidents - pre-plan them.</li>
+<li>Regulator timers differ - calendar them.</li>
+<li>Always include customer-impact path.</li>
+<li>Tabletop scenarios should reflect sector-specific TTPs.</li>
+</ul>
+
+</main>
+
+<nav class="next-prev">
+<a href="index.html" class="prev">⬅ Home</a>
+<a href="SOC-Field-Reference.html" class="next">Field Reference</a>
+</nav>
+
+</body>
+</html>

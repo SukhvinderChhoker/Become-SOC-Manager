@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Part 4 — Threat Intelligence &amp; Hunting</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="../index.html">🏠 Home</a> &rsaquo; <strong>Part 4 — Threat Intelligence &amp; Hunting</strong>
+</nav>
+
+<header class="part-header">
+<h1>Part 4 — Threat Intelligence &amp; Hunting</h1>
+<p class="subtitle">Knowing your adversary, your industry, and your environment
+lets you hunt rather than wait. Hunt goes from quarterly ritual to weekly habit.</p>
+
+<div class="chapters">
+<a href="#c1"><span class="ch-num">1</span> CTI Fundamentals</a>
+<a href="#c2"><span class="ch-num">2</span> Threat Intel Sources &amp; Feeds</a>
+<a href="#c3"><span class="ch-num">3</span> MITRE ATT&amp;CK in Practice</a>
+<a href="#c4"><span class="ch-num">4</span> TIP: MISP / OpenCTI</a>
+<a href="#c5"><span class="ch-num">5</span> IOC Management</a>
+<a href="#c6"><span class="ch-num">6</span> Threat Hunt Methodology</a>
+<a href="#c7"><span class="ch-num">7</span> Hunt Hypotheses &amp; Plans</a>
+<a href="#c8"><span class="ch-num">8</span> Adversary Emulation</a>
+<a href="#c9"><span class="ch-num">9</span> Reporting Intelligence to Stakeholders</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="c1">Chapter 1 — CTI Fundamentals</h1>
+
+<p><strong>Cyber Threat Intelligence (CTI)</strong> is evidence-based knowledge about
+existing or emerging threats to assets. Feed it context, direction, and prioritisation
+to defenders.</p>
+
+<h3>The Four CTI Levels</h3>
+<table>
+<thead>
+<tr><th>Level</th><th>Audience</th><th>Format</th><th>Example</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Strategic</strong></td><td>CISO, Board</td><td>Narrative + risk score</td><td>"Our sector sees 30% more ransomware attempts in last quarter; recommendation: tighten backup retention."</td></tr>
+<tr><td><strong>Operational</strong></td><td>SOC Manager</td><td>Trends, patterns, adversary campaigns</td><td>"FIN group XYZ has shifted to OneDrive for exfil; here are 15 IOCs."</td></tr>
+<tr><td><strong>Tactical</strong></td><td>Detection engineers</td><td>IOCs, TTP list</td><td>Domain list, YARA, Sigma rules</td></tr>
+<tr><td><strong>Technical</strong></td><td>SIEM, EDR, proxy</td><td>Machine-actionable</td><td>IOC feed (CSV, STIX/TAXII)</td></tr>
+</tbody>
+</table>
+
+<div class="scenario">
+<h3>🧠 Real Scenario: CTI Saves Christmas</h3>
+<p>Friday 16:00. Threat-intel team received a CISA alert on an APT (TLP:GREEN)
+targeting logistics firms during peak season. The CTI team:
+(1) parsed the IOCs into STIX, (2) pushed to SIEM blocker, (3) spawned a 5-day
+hunt for prior exposure. By 11:00 Monday, the SOC had identified one host
+already beaconing to the C2 listed in the advisory — incident contained,
+no ransom paid.</p>
+</div>
+
+<h1 id="c2">Chapter 2 — Threat Intel Sources &amp; Feeds</h1>
+
+<h3>Tiered Source List</h3>
+<table>
+<thead>
+<tr><th>Tier</th><th>Examples</th><th>Cost</th></tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Open-source</strong></td>
+  <td>MISP default feeds, Abuse.ch, AlienVault OTX, GitHub advisories</td>
+  <td>Free</td>
+</tr>
+<tr>
+  <td><strong>Government</strong></td>
+  <td>CISA AIS, NCSC, ENISA, ACSC, NCSC.gov.uk</td>
+  <td>Free</td>
+</tr>
+<tr>
+  <td><strong>ISAC</strong></td>
+  <td>FS-ISAC, H-ISAC, IT-ISAC — sector-specific</td>
+  <td>$ or free</td>
+</tr>
+<tr>
+  <td><strong>Commercial</strong></td>
+  <td>Mandiant, Recorded Future, CrowdStrike Intel, Kaspersky, Trellix, Group-IB</td>
+  <td>$$$</td>
+</tr>
+<tr>
+  <td><strong>Community</strong></td>
+  <td>Twitter, Mastodon infosec.exchange, Reddit r/netsec, Hive Project Chan</td>
+  <td>Free</td>
+</tr>
+<tr>
+  <td><strong>Internal</strong></td>
+  <td>Your own SOC's historic IOCs, IR case notes</td>
+  <td>Free (best ROI)</td>
+</tr>
+</tbody>
+</table>
+
+<h3>Feed Hygiene</h3>
+<ul>
+  <li>De-duplicate across feeds (40-60% overlap is common).</li>
+  <li>Tier by confidence — only block on &gt; 80% confidence.</li>
+  <li>Apply age-out policy — IOCs depreciate fast.</li>
+</ul>
+
+<h3>IOC Trust Scoring</h3>
+<table>
+<thead>
+<tr><th>Source</th><th>Confidence</th><th>Action</th></tr>
+</thead>
+<tbody>
+<tr><td>Confirmed from IR engagement</td><td>95%</td><td>Block + hunt</td></tr>
+<tr><td>Vendor intelligence reputable</td><td>80%</td><td>Alert, hunt</td></tr>
+<tr><td>OSINT (Twitter, blog)</td><td>50%</td><td>Hunt only</td></tr>
+<tr><td>Single unverified report</td><td>20%</td><td>Add to triage</td></tr>
+</tbody>
+</table>
+
+<h1 id="c3">Chapter 3 — MITRE ATT&amp;CK in Practice</h1>
+
+<p>ATT&amp;CK is the SOC's lingua franca. Three real-world uses:</p>
+<ol>
+  <li><strong>Detection engineering</strong> — write rules keyed to a tactic ID.</li>
+  <li><strong>Threat modelling</strong> — map an adversary profile and find weak detections.</li>
+  <li><strong>Reporting</strong> — break down an incident by phases.</li>
+</ol>
+
+<h3>Most-Mapped TTPs (Industry Top 20)</h3>
+<table>
+<thead>
+<tr><th>Tactic</th><th>Top Techniques</th></tr>
+</thead>
+<tbody>
+<tr><td>Initial Access</td><td>T1566 Phishing, T1190 Exploit Public-Facing, T1078 Valid Accounts</td></tr>
+<tr><td>Execution</td><td>T1059.001 PowerShell, T1204 User Execution</td></tr>
+<tr><td>Persistence</td><td>T1547.001 Run Keys, T1136 Create Account, T1053 Scheduled Task</td></tr>
+<tr><td>Privilege Escalation</td><td>T1068 Kernel Exploit, T1055 Process Injection</td></tr>
+<tr><td>Defense Evasion</td><td>T1027 Obfuscated Files, T1562 Impair Defenses</td></tr>
+<tr><td>Credential Access</td><td>T1003 OS Cred Dumping, T1558 Kerberoasting</td></tr>
+<tr><td>Discovery</td><td>T1087 Account Discovery, T1018 Remote System Discovery</td></tr>
+<tr><td>Lateral Movement</td><td>T1021 Remote Services, T1570 Lateral Tool Transfer</td></tr>
+<tr><td>Collection</td><td>T1560 Archive Collected Data, T1005 Data from Local System</td></tr>
+<tr><td>Exfiltration</td><td>T1567 Exfil over Web, T1041 Exfil over C2</td></tr>
+<tr><td>Impact</td><td>T1486 Data Encrypted for Impact, T1490 Inhibit Sys Recovery</td></tr>
+</tbody>
+</table>
+
+<h3>ATT&amp;CK Navigator Example</h3>
+<p>Open Navigator, load your layer. For each sub-technique where you have a
+production detection rule, paint the cell green. For partial, yellow. Empty
+cells = business risk.</p>
+
+<div class="box tip">
+<h3 style="margin-top:0">📌 Grouping TTPs by Adversary</h3>
+<p>Maintain an "Adversary Profile" per major threat actor relevant to your sector.
+Example: "FIN7 — targets retail POS via spear-phish." Their profile enumerates
+the techniques you can prioritise.</p>
+</div>
+
+<h1 id="c4">Chapter 4 — TIP: MISP / OpenCTI</h1>
+
+<p>A <strong>Threat Intelligence Platform (TIP)</strong> aggregates, normalises,
+scoring, and disseminates CTI within an org. Open-source picks:</p>
+
+<h3>MISP (Malware Information Sharing Platform)</h3>
+<pre><code class="cmd">$ # Add MISP via Docker
+$ docker volume create misp_data
+$ docker run -d --name misp \
+    -p 443:443 \
+    -v misp_data:/var/www/MISPData \
+    ghcr.io/misp/misp-docker/misp:latest
+
+# Default login: admin@admin.test / admin
+# Add a feed: Administration → Sync Actions → Add Feed
+# Sample feeds:
+#   - https://bazaar.abuse.ch/MISP/
+#   - https://www.circl.lu/services/misp-malware-sample-list/
+</code></pre>
+
+<h3>OpenCTI</h3>
+<pre><code class="cmd">$ git clone https://github.com/OpenCTI-Platform/docker.git
+$ cd docker
+$ ./make-default-env.sh
+$ docker-compose up -d
+</code></pre>
+
+<h3>STIX / TAXII 2 — Open Standard</h3>
+<p>STIX is a structured language for cyber threat intel. TAXII is the transport.</p>
+<pre><code class="json">{
+  "type": "indicator",
+  "spec_version": "2.1",
+  "id": "indicator--e2329e3b-fa59-5e7a-8b7d-b1a3aaf2d4b2",
+  "created": "2024-09-01T12:00:00Z",
+  "modified": "2024-09-01T12:00:00Z",
+  "description": "Known Cobalt Strike C2 IP",
+  "indicator_types": ["malicious-activity"],
+  "pattern": "[ipv4-addr:value = '198.51.100.42']",
+  "pattern_type": "stix",
+  "valid_from": "2024-09-01T12:00:00Z"
+}
+</code></pre>
+
+<h3>Feeding SIEM with MISP</h3>
+<pre><code class="cmd">$ pip install pymisp
+$ python3 export_misp_to_csv.py --format csv \
+    --misp-url https://misp.local \
+    --key ... --out feed.csv
+$ # Push to SIEM bookmark, or via REST API
+$ ./misp2splunk.py --misp-url ... --index threatintel
+</code></pre>
+
+<h1 id="c5">Chapter 5 — IOC Management</h1>
+
+<p>IOCs are <em>evidence</em>, not certainty. The IOC lifecycle:</p>
+<ol>
+  <li><strong>Intake</strong> — from TIP, IR case, OSINT, vendor report.</li>
+  <li><strong>Validate</strong> — confirm in test SIEM. Already in our telemetry?</li>
+  <li><strong>Enrich</strong> — add context (campaign, adversary, confidence).</li>
+  <li><strong>Distribute</strong> — SIEM (block/alert), EDR (block), firewall (deny),
+    DNS sinkhole, browser push.</li>
+  <li><strong>Depreciate</strong> — age-out policy at 30/60/90 days based on type.</li>
+</ol>
+
+<h3>Depreciation Policy (sample)</h3>
+<table>
+<thead>
+<tr><th>IOC type</th><th>Block</th><th>Alert</th><th>Drop</th></tr>
+</thead>
+<tbody>
+<tr><td>Domain</td><td>14 days</td><td>60 days</td><td>+90 days</td></tr>
+<tr><td>IPv4</td><td>30 days</td><td>90 days</td><td>+180 days</td></tr>
+<tr><td>URL</td><td>14 days</td><td>45 days</td><td>+60 days</td></tr>
+<tr><td>Email sender</td><td>30 days</td><td>90 days</td><td>+180 days</td></tr>
+<tr><td>File hash (md5/sha1)</td><td>indefinite</td><td>indefinite</td><td>manual</td></tr>
+<tr><td>Mutex / registry</td><td>N/A</td><td>indefinite</td><td>manual</td></tr>
+</tbody>
+</table>
+
+<h1 id="c6">Chapter 6 — Threat Hunt Methodology</h1>
+
+<p>Threat hunting is the disciplined <em>search</em> for adversary activity that
+evaded real-time detections.</p>
+
+<h3>SQRRL's Hunt Cycle</h3>
+<ol>
+  <li><strong>Trigger</strong> — anomaly, intel feed, hypothesis.</li>
+  <li><strong>Research</strong> — collect artefacts.</li>
+  <li><strong>Hypothesis</strong> — formulate testable statement.</li>
+  <li><strong>Investigation</strong> — data search, pattern match.</li>
+  <li><strong>Response</strong> — escalate findings to incident.</li>
+  <li><strong>Lessons</strong> — new detection rule + runbook update.</li>
+</ol>
+
+<div class="scenario">
+<h3>🧠 Real Scenario: Hunting for Mimikatz via LSASS Handles</h3>
+<p>08:15, the hunter opens Splunk and runs <code>index=sysmon EventCode=10
+TargetImage="lsass.exe"</code>. He filters to engineering workstations in last
+7 days. 348 events — that's noisy. He <code>stats count by
+GrantedAccess, SourceImage, user</code>. One row jumps: only
+"<code>10.0xff</code>" with GrantedAccess "0x1010" on a source image named
+"winzip.exe". winzip.exe is a known LOLBin. He pulls the host timeline with
+KAPE, confirms attacker dwell time of 4 days, opens IR ticket.</p>
+</div>
+
+<h1 id="c7">Chapter 7 — Hunt Hypotheses &amp; Plans</h1>
+
+<p>Hypotheses need to be:</p>
+<ul>
+  <li><strong>Testable</strong> — can you data-search for it?</li>
+  <li><strong>Sourced</strong> — grounded in intel / anomaly.</li>
+  <li><strong>Bounded</strong> — scope of search = clear.</li>
+</ul>
+
+<h3>Sample Hunt Hypotheses (Template Library)</h3>
+<table>
+<thead>
+<tr><th>#</th><th>Hypothesis</th><th>Data Source</th></tr>
+</thead>
+<tbody>
+<tr><td>H01</td><td>An attacker with valid domain creds is using Windows Admin Shares for lateral movement.</td><td>Windows Security 5145, Sysmon 11</td></tr>
+<tr><td>H02</td><td>An APT is using living-off-the-land binaries (LOLBins) signed by Microsoft for execution.</td><td>Sysmon 1, Sigcheck pubkey</td></tr>
+<tr><td>H03</td><td>An attacker is dumping LSASS memory post-exploitation.</td><td>Sysmon 10 (ProcessAccess) on lsass.exe</td></tr>
+<tr><td>H04</td><td>DNS exfiltration is happening via high-entropy subdomains.</td><td>DNS query length, Shannon entropy &gt; 4</td></tr>
+<tr><td>H05</td><td>An attacker is using Office macros for initial execution.</td><td>Sysmon 1 Image=excel.exe CommandLine "*/c"</td></tr>
+<tr><td>H06</td><td>Cloud credentials are being abused through persisted STS tokens.</td><td>CloudTrail AssumeRole + STS chain</td></tr>
+<tr><td>H07</td><td>An insider is exfiltrating data to a personal cloud.</td><td>Proxy + DLP logs</td></tr>
+<tr><td>H08</td><td>An attacker is using WMI for remote execution.</td><td>Sysmon 19 WmiEventConsumer</td></tr>
+<tr><td>H09</td><td>An attacker is using scheduled tasks for persistence.</td><td>Windows 4698 Event</td></tr>
+<tr><td>H10</td><td>An attacker abuses RDP from a newly privileged account.</td><td>Win Security 4624 LogonType 10</td></tr>
+</tbody>
+</table>
+
+<h3>H01 — Lodash Hunt Plan</h3>
+<pre><code class="cmd">-- Hypothesis H01: SMB lateral movement by malicious accounts
+index=windows EventCode=5145 
+  ShareName="\\*\C$" 
+  AccessMask="0x2" 
+| stats count dc(SubjectUserName) AS users 
+  by SubjectUserName, IpAddress, _time span=1h
+| where count &gt; 5 AND users &gt; 3
+| lookup asset_owner.csv IpAddress AS IpAddress 
+  OUTPUT owner, dept
+| eval severity = case(
+    users&gt;10 OR count&gt;20, "Critical",
+    users&gt;5 OR count&gt;10,  "High",
+    1==1, "Medium")
+</code></pre>
+
+<h1 id="c8">Chapter 8 — Adversary Emulation</h1>
+
+<h3>MITRE ATT&amp;CK Evaluations</h3>
+<p>Leading EDR/SIEM vendors are tested annually against the "APT3" / "FIN7"
+scenario. Use these reports to benchmark your own detection coverage.</p>
+
+<h3>Open-Source Emulators</h3>
+<table>
+<thead>
+<tr><th>Tool</th><th>Methodology</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Atomic Red Team</strong></td><td>Per-TTP scripts run individually.</td></tr>
+<tr><td><strong>MITRE Caldera</strong></td><td>Auto-plays adversary profile against hosts.</td></tr>
+<tr><td><strong>Invoke-Adversary</strong></td><td>PS-based.</td></tr>
+<tr><td><strong>Stratus Red Team</strong></td><td>Cloud-native adversary emulation for AWS.</td></tr>
+<tr><td><strong>PurpleSharp</strong></td><td>.NET attacks for AD.</td></tr>
+</tbody>
+</table>
+
+<h3>Sample Purple-Team Cycle</h3>
+<ol>
+  <li>Pick adversary profile (e.g., APT-29).</li>
+  <li>Map to MITRE TTP subset.</li>
+  <li>Run Caldera/Caldera-like chain on a hunter-controlled host.</li>
+  <li>Watch SIEM/EDR live for alerts.</li>
+  <li>For each TTP:
+    <ul>
+      <li>Detection?</li>
+      <li>Speed?</li>
+      <li>Action — improve, write new rule, retire?</li>
+    </ul>
+  </li>
+  <li>Re-run next quarter.</li>
+</ol>
+
+<h1 id="c9">Chapter 9 — Reporting Intelligence to Stakeholders</h1>
+
+<h3>Threat Brief — Sample Outline</h3>
+<ol>
+  <li><strong>Headline</strong> — 1 sentence risk statement.</li>
+  <li><strong>Audience</strong> — whom this affects.</li>
+  <li><strong>Severity</strong> — Critical/High/Medium.</li>
+  <li><strong>Description</strong> — what the threat does, how it operates.</li>
+  <li><strong>Indicators</strong> — clean IOC list.</li>
+  <li><strong>Recommendations</strong> — concrete actions.</li>
+  <li><strong>References</strong> — sources, advisory links.</li>
+</ol>
+
+<h3>Sample Brief (Operational)</h3>
+<div class="box warn">
+<h3 style="margin-top:0">📑 Brief: Black Basta Ransomware Targeting FinServ</h3>
+<ul>
+  <li><strong>TLP</strong>: AMBER</li>
+  <li><strong>Severity</strong>: High</li>
+  <li><strong>Audiences affected</strong>: Banking, Insurance back-office systems</li>
+  <li><strong>Campaign</strong>: Spear-phish posing as 'Microsoft 365 maintenance'
+    with link to ClickFix installer</li>
+  <li><strong>TTPs</strong>: T1566.002, T1218.011, T1059.003, T1486, T1490</li>
+  <li><strong>IOCs</strong>: see attached CSV (12 domains, 3 IPs, 2 file hashes)</li>
+  <li><strong>Recommendations</strong>: block domains, hunt for prior clicks,
+    review backup retention ≥ 60 days, disable ClickFix for finance</li>
+  <li><strong>Status</strong>: SIEM updated; playbook tested on 2024-13-09</li>
+</ul>
+</div>
+
+<h1>📌 Recap</h1>
+<ul class="checklist">
+  <li>CTI comes in four flavours: Strategic, Operational, Tactical, Technical.</li>
+  <li>Use MITRE ATT&amp;CK as your common language with engineers and execs.</li>
+  <li>Run a TIP (MISP/OpenCTI) or be buried in CSV chaos.</li>
+  <li>Age out IOCs; or you'll alert on stale soup.</li>
+  <li>Hunt every week — schedule it like a meeting.</li>
+  <li>Ground hunts in hypotheses, plan, data, response, lessons-learned.</li>
+<h1>Adversary Emulation Library &middot; Quick Reference</h1>
+
+<table class="matrix">
+<thead><tr><th>Group</th><th>Use Case</th><th>Pivotal TTP</th></tr></thead>
+<tbody>
+<tr><td>APT29 (Cozy Bear)</td><td>Cloud + identity compromise</td><td>SAML token forging</td></tr>
+<tr><td>APT33 (Elfin)</td><td>OT-adjacent intrusions</td><td>Spearphishing + ICS scan</td></tr>
+<tr><td>FIN7</td><td>POS + hospitality finance</td><td>Carbanak-style RAT</td></tr>
+<tr><td>FIN8</td><td>POS finance, hotel</td><td>RMM abuse for persistence</td></tr>
+<tr><td>OilRig</td><td>Middle East + cloud</td><td>DNSpionage</td></tr>
+<tr><td>Volt Typhoon</td><td>OT pre-positioning</td><td>Living-off-the-land</td></tr>
+<tr><td>Scattered Spider</td><td>Telecom + SaaS</td><td>SIM swap + IdP abuse</td></tr>
+<tr><td>Lazarus</td><td>DPRK finance + crypto</td><td>TraderTraitor + supply-chain</td></tr>
+<tr><td>Sandworm</td><td>Critical infra (Ukraine)</td><td>Industroyer + wipers</td></tr>
+<tr><td>Hafnium</td><td>Cloud exchange attacks</td><td>ProxyLogon</td></tr>
+</tbody>
+</table>
+
+<h1>Intel Brief Writing Guide</h1>
+
+<p>A 4-page brief should follow the intel-leader standard:</p>
+<ol>
+  <li><strong>Executive:</strong> 1 paragraph, business-risk.</li>
+  <li><strong>Situation:</strong> 1 paragraph, current state.</li>
+  <li><strong>Adversary:</strong> who, motive, capability, history, attribution confidence.</li>
+  <li><strong>Targets &amp; TTPs:</strong> what we know, MITRE mapping.</li>
+  <li><strong>Detection:</strong> Sigma/YARA/backlist snippets ready.</li>
+  <li><strong>Mitigation:</strong> 5-7 actions, owners, ETA.</li>
+  <li><strong>References:</strong> source list and confidence.</li>
+</ol>
+
+<h1>Intel Producer-Consumer Matrix</h1>
+
+<table class="matrix">
+<thead><tr><th>Audience</th><th>Depth</th><th>Frequency</th><th>Format</th></tr></thead>
+<tbody>
+<tr><td>CEO/Board</td><td>Strategic / dollar impact</td><td>Quarterly</td><td>Slide</td></tr>
+<tr><td>CISO</td><td>Tactical / risk</td><td>Bi-weekly</td><td>Brief</td></tr>
+<tr><td>SOC Lead</td><td>Operational / TTPs</td><td>Weekly</td><td>Email + Slack</td></tr>
+<tr><td>Detection Engineer</td><td>Atomic / patterns</td><td>Realtime</td><td>MISP + Git PR</td></tr>
+<tr><td>IR Lead</td><td>Adversary / historical</td><td>Monthly</td><td>Bulletin</td></tr>
+</tbody>
+</table>
+
+  <li>Adversary emulation reveals blind spots you didn't know existed.</li>
+  <li>Write briefs at every level - pick audience first.</li>
+</ul>
+
+<p>Next → <a href="part5-ir-playbooks.html">Part 5 — Incident Response &amp; Playbooks</a>.</p>
+
+</main>
+
+<nav class="next-prev">
+<a href="part3-detection.html" class="prev">⬅ Part 3</a>
+<a href="part5-ir-playbooks.html" class="next">Part 5 — IR &amp; Playbooks</a>
+</nav>
+
+</body>
+</html>

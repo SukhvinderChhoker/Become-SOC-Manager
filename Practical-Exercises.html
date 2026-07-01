@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Practical Exercises &amp; Hands-On Labs</title>
+<link rel="stylesheet" href="chapters/style.css">
+<style>
+.lab{
+  background:linear-gradient(135deg,#fff9e6 0%,#fff3d9 100%);
+  border:2px solid #fbc531;padding:18px 22px;margin:20px 0;border-radius:8px;
+}
+.lab h4{margin-top:0;color:#996300}
+.kbd{background:#eee;border:1px solid #999;border-radius:4px;padding:2px 6px;font-family:monospace;font-size:.9em;box-shadow:0 1px 0 #999}
+.warning-box{background:#f8d7da;border:2px solid #e55039;padding:15px;margin:20px 0;border-radius:8px;color:#721c24}
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="index.html">🏠 Home</a> &rsaquo; <strong>Practical Exercises &amp; Labs</strong>
+</nav>
+
+<header class="part-header">
+<h1>🧪 PRACTICAL EXERCISES &amp; SOC LABS</h1>
+<p class="subtitle">Ten hands-on labs to harden the SOC muscle memory. ~50 hours
+total. The companion workbook to the rest of this book.</p>
+
+<div class="chapters">
+<a href="#lab1"><span class="ch-num">L1</span> SOC Stack Lab Setup</a>
+<a href="#lab2"><span class="ch-num">L2</span> Splunk SPL Bootcamp</a>
+<a href="#lab3"><span class="ch-num">L3</span> Sigma Rule Authoring</a>
+<a href="#lab4"><span class="ch-num">L4</span> Elastic &amp; KQL</a>
+<a href="#lab5"><span class="ch-num">L5</span> Wazuh Setup &amp; Custom Rule</a>
+<a href="#lab6"><span class="ch-num">L6</span> Threat Hunt (Splunk)</a>
+<a href="#lab7"><span class="ch-num">L7</span> SOAR Playbook Build</a>
+<a href="#lab8"><span class="ch-num">L8</span> Tabletop Exercise (Mock)</a>
+<a href="#lab9"><span class="ch-num">L9</span> MITRE ATT&amp;CK Coverage Workshop</a>
+<a href="#lab10"><span class="ch-num">L10</span> SANS-style Mini-CTF</a>
+<a href="#lab11"><span class="ch-num">L11</span> Cloud SOC Lab (AWS)</a>
+<a href="#lab12"><span class="ch-num">L12</span> Identity Detection Lab (Entra ID)</a>
+<a href="#lab13"><span class="ch-num">L13</span> YARA Lab</a>
+<a href="#lab14"><span class="ch-num">L14</span> Purple Team Tabletop</a>
+</div>
+</header>
+
+<main>
+
+<h1>📚 Why This Section</h1>
+<div class="box success">
+<h3 style="margin-top:0">Reading the SOC book isn't enough — you must run the SOC.</h3>
+<p>These 10 labs each have a defined target, environment, and acceptance
+criteria. Build the lab, follow the steps, present your findings.</p>
+</div>
+
+<h1 id="lab1">Lab 1 — SOC Stack Lab Setup (90 min)</h1>
+
+<div class="lab">
+<h4>📋 Objective</h4>
+<p>Have Wazuh (or ELK) and Suricata IDS running on a single VM,
+receiving logs from a Kali + Ubuntu host.</p>
+
+<h4>🎬 Steps</h4>
+<pre><code class="cmd">$ mkdir -p ~/soc-lab &amp;&amp; cd ~/soc-lab
+
+$ cat &gt; docker-compose.yml &lt;&lt; 'EOF'
+version: '3'
+services:
+  wazuh.manager:
+    image: wazuh/wazuh-manager:4.9.0
+    ports: ["55000:55000"]
+  wazuh.dashboard:
+    image: wazuh/wazuh-dashboard:4.9.0
+    ports: ["443:5601"]
+    depends_on: [wazuh.manager]
+  suricata:
+    image: jasonish/suricata:latest
+    network_mode: host
+    cap_add: [NET_ADMIN]
+  thehive:
+    image: thehiveproject/thehive:latest
+    ports: ["9000:9000"]
+EOF
+
+$ docker compose up -d
+$ # Verify in 30 s:
+$ curl -I https://localhost          # Wazuh dashboard
+$ curl -I http://localhost:9000      # TheHive
+</code></pre>
+
+<h4>📋 Acceptance</h4>
+<ul class="checklist">
+<li>Wazuh dashboard accessible</li>
+<li>AWS-style login doesn't work yet — use admin/admin</li>
+<li>Suricata logs visible</li>
+</ul>
+</div>
+
+<h1 id="lab2">Lab 2 — Splunk SPL Bootcamp (120 min)</h1>
+
+<div class="lab">
+<h4>📋 Objective</h4>
+<p>Master the 25 most-used SPL searches by writing them from scratch.</p>
+
+<h4>🎬 Steps</h4>
+<ol>
+  <li>Get a free Splunk dev licence (60 days) or use Splunk free.</li>
+  <li>Upload <code>bot_iot_sample</code> from Splunk's index-test data.</li>
+  <li>Write each of the following as a fresh search:
+    <ul>
+      <li>Top 10 sources by bytes out.</li>
+      <li>Failed logins cluster by user.</li>
+      <li>DNS exfil entropy-exceeding domain list.</li>
+      <li>Sysmon Event 1 with PowerShell parent.</li>
+      <li>Process tree with parent → child visualisation.</li>
+      <li>First-time-seen user events.</li>
+      <li>Splunk forecast function example.</li>
+      <li>Lookup-enriched rule test.</li>
+    </ul>
+  </li>
+</ol>
+
+<h4>📋 Acceptance</h4>
+<ul class="checklist">
+<li>Search completes in &lt; 10 s</li>
+<li>Output parsed correctly</li>
+<li>You can explain every command</li>
+</ul>
+</div>
+
+<h1 id="lab3">Lab 3 — Sigma Rule Authoring (60 min)</h1>
+
+<div class="lab">
+<h4>📋 Objective</h4>
+<p>Write &amp; translate 5 Sigma rules of your own. Test in Splunk and ELK.</p>
+
+<h4>🎬 Steps</h4>
+<pre><code class="cmd">$ python3 -m pip install sigmatools
+
+# Clone the SigmaHQ rules for reference
+$ git clone https://github.com/SigmaHQ/sigma.git
+
+# Create your rule
+$ cat &gt; my_company_rules/my_rule_1.yml &lt;&lt; 'EOF'
+title: My custom rule
+id: a123bc
+status: experimental
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  sel:
+    Image|endswith: '\powershell.exe'
+    CommandLine|contains: '-EncodedCommand'
+  cond: sel
+level: high
+EOF
+
+# Translate to each platform
+$ sigmac --target splunk my_company_rules/my_rule_1.yml
+$ sigmac --target lucene my_company_rules/my_rule_1.yml
+$ sigmac --target es-qs my_company_rules/my_rule_1.yml
+</code></pre>
+
+<h4>📋 Acceptance</h4>
+<ul class="checklist">
+<li>Each rule is documented in a README</li>
+<li>Each translates cleanly to Splunk, Elastic, AWS Athena</li>
+<li>Replays a benign test event firing the rule</li>
+</ul>
+</div>
+
+<h1 id="lab4">Lab 4 — Elastic &amp; KQL (120 min)</h1>
+
+<div class="lab">
+<h4>📋 Objective</h4>
+<p>Stand up Elastic on your laptop, ingest syslog, write 8 KQL queries.</p>
+
+<pre><code class="cmd">$ docker run -d --name elastic \
+  -p 9200:9200 \
+  -e "discovery.type=single-node" \
+  -e "xpack.security.enabled=false" \
+  docker.elastic.co/elasticsearch/elasticsearch:8.10.0
+
+$ # Get the Kibana dashboard URL
+$ docker ps | grep elastic
+$ # Open: http://localhost:9200/_cat/health
+</code></pre>
+
+<h4>📋 Acceptance</h4>
+<ul class="checklist">
+<li>Index 'sysmon-demo' created</li>
+<li>Log shipping via Filebeat OR ECS-compliant ingest</li>
+<li>8 KQL queries saved to Discovery</li>
+</ul>
+</div>
+
+<h1 id="lab5">Lab 5 — Wazuh Setup &amp; Custom Rule (60 min)</h1>
+
+<div class="lab">
+<h4>🎬 Steps</h4>
+<pre><code class="cmd">$ # Add an Agent (Linux):
+$ curl -sO https://packages.wazuh.com/4.x/apt/pool/main/w/wazuh-agent/wazuh-agent_4.9.0-1_amd64.deb
+$ sudo dpkg -i wazuh-agent_4.9.0-1_amd64.deb
+$ sudo /var/ossec/bin/agent-auth -m &lt;MANAGER_IP&gt;
+$ sudo systemctl enable --now wazuh-agent
+
+# Add custom rule for surge of PowerShell events:
+$ cat &gt;&gt; /var/ossec/etc/rules/local_rules.xml &lt;&lt; 'EOF'
+&lt;group name="powershell,"&gt;
+  &lt;rule id="100500" level="13" frequency="3" timeframe="60"&gt;
+    &lt;if_matched_sid&gt;91802&lt;/if_matched_sid&gt;
+    &lt;description&gt;PowerShell events surge on $(win.eventdata.computer)&lt;/description&gt;
+  &lt;/rule&gt;
+&lt;/group&gt;
+EOF
+$ sudo systemctl restart wazuh-manager
+</code></pre>
+
+<h4>📋 Acceptance</h4>
+<ul class="checklist">
+<li>Agent registered, heart-beating green.</li>
+<li>PowerShell event flood triggers custom rule.</li>
+<li>Dashboard shows level-13 alert.</li>
+</ul>
+</div>
+
+<h1 id="lab6">Lab 6 — Threat Hunt in Splunk (90 min)</h1>
+
+<div class="lab">
+<h4>🎬 Steps</h4>
+<ol>
+  <li>Use <a href="https://github.com/splunk/botsv1">BOTS v1 dataset</a> as your "lab".</li>
+  <li>Pick a hypothesis: <em>"An attacker dumped credentials using Mimikatz."</em></li>
+  <li>Find Sysmon Event 10 events where the target is lsass.exe.</li>
+  <li>Identify the host, time, source process.</li>
+  <li>Document with screenshots and a "lessons-learned" writeup.</li>
+</ol>
+
+<h4>📋 Deliverable</h4>
+<p>A 1-page PDF "Hunt Report" — hypothesis + findings + recommendations.</p>
+</div>
+
+<h1 id="lab7">Lab 7 — SOAR Playbook Build (90 min)</h1>
+
+<div class="lab">
+<h4>🎬 Steps</h4>
+<pre><code class="cmd">$ # Use Splunk SOAR or Tines community edition
+
+$ # Create a webhook trigger
+$ # First action: enrich DNS domain via VirusTotal
+$ # Decision: malicious? Block: notify + ticket
+$ # Test: send a webhook with malicious domain
+$ # Verify: ticket created, block executed
+</code></pre>
+
+<h4>📋 Acceptance</h4>
+<ul class="checklist">
+<li>Playbook deployed in test environment.</li>
+<li>Triggered cleanly with synthetic alert.</li>
+<li>5-second timeout &amp; error path tested.</li>
+<li>Documentation on the wiki.</li>
+</ul>
+</div>
+
+<h1 id="lab8">Lab 8 — Tabletop Exercise (Mock, 120 min)</h1>
+
+<div class="lab">
+<h4>🎬 Steps</h4>
+<ol>
+  <li>Pick 2-3 colleagues as IT lead and CISO.</li>
+  <li>Read scenario "Ransomware at 09:00 on Black Friday" (Part 10).</li>
+  <li>Walk through table-top:
+    <ol>
+      <li>Tier-1 alert fires.</li>
+      <li>Escalation chain.</li>
+      <li>Containment.</li>
+      <li>Communication decisions.</li>
+      <li>Lesson's-learned.</li>
+    </ol>
+  </li>
+</ol>
+
+<h4>📋 Deliverable</h4>
+<p>Tabletop scoring: timing against playbook KPIs (MTTD, MTTR, comms)</p>
+</div>
+
+<h1 id="lab9">Lab 9 — MITRE ATT&amp;CK Coverage Mapping (60 min)</h1>
+
+<div class="lab">
+<h4>🎬 Steps</h4>
+<ol>
+  <li>Open ATT&amp;CK Navigator</li>
+  <li>Build a layer for your production detection rules</li>
+  <li>Color: green for high-fidelity detection, yellow for partial, red if uncovered</li>
+  <li>Identify top 5 most-impactful gaps for your industry</li>
+</ol>
+
+<h4>📋 Acceptance</h4>
+<ul class="checklist">
+<li>Coverage layer saved as JSON</li>
+<li>Written gap-analysis report (1 page)</li>
+<li>2 new detection rules authored + a PR to your SOC repo</li>
+</ul>
+</div>
+
+<h1 id="lab10">Lab 10 — SANS-Style Mini-CTF (2-3 h)</h1>
+
+<div class="lab">
+<h4>🎬 Resources</h4>
+<p>Pick a CyberDefenders or Blue Team CTF challenge:</p>
+<ul>
+  <li><strong>BTL1 Graduation CTF</strong></li>
+  <li><strong>MemLabs</strong></li>
+  <li><strong>Blue Team Arena</strong></li>
+</ul>
+
+<h4>🎬 Steps</h4>
+<ol>
+  <li>Capture memory image / disk image</li>
+  <li>Use KAPE, Volatility, KAPE, FTK Imager</li>
+  <li>Identify patient-zero process</li>
+  <li>Map TTPs to MITRE</li>
+  <li>Identify IOCs</li>
+  <li>Write incident report (≤ 5 pages)</li>
+</ol>
+
+<h4>📋 Acceptance</h4>
+<ul class="checklist">
+<li>Definitive evidence of patient zero</li>
+<li>Mapped TTPs verified</li>
+<li>Report delivered within 1 hour</li>
+</ul>
+</div>
+
+<h1>🎓 Wrap-Up</h1>
+<div class="box success">
+<h3 style="margin-top:0">After completing all 14 labs</h3>
+<ul class="checklist">
+<li>A working SOC lab on your laptop</li>
+<li>Fluent in SPL, KQL, and Sigma translation</li>
+<li>Hands-on detection engineering</li>
+<li>Confidence to lead a hunt</li>
+<li>Portfolio of reports &amp; playbooks</li>
+</ul>
+</div>
+
+<h1 id="lab11">Lab 11 - Cloud SOC Lab (AWS) (4 h)</h1>
+<div class="lab">
+<h4>Resources</h4>
+<ul>
+  <li>Free AWS account</li>
+  <li>CloudTrail enabled</li>
+  <li>GuardDuty free tier</li>
+</ul>
+<h4>Tasks</h4>
+<ol>
+  <li>Configure CloudTrail on all regions.</li>
+  <li>Enable GuardDuty; review findings.</li>
+  <li>Forward CloudTrail events to Splunk/ELK free tier.</li>
+  <li>Author 5 Sigma rules for AWS IOCs (root key usage, KMS deletion, IAM user creation, ACL change, instance termination).</li>
+  <li>Test by running AWS Detonation Toolkit (own sandbox account only).</li>
+  <li>Document results in 5-page lab report.</li>
+</ol>
+<h4>Acceptance</h4>
+<ul class="checklist">
+  <li>5 Sigma rules loaded into SIEM.</li>
+  <li>Detection of simulation attack verified.</li>
+  <li>Lab report with Map of ATT&CK T1552.005, T1078, T1530.</li>
+</ul>
+</div>
+
+<h1 id="lab12">Lab 12 - Identity Detection Lab (Entra ID) (4 h)</h1>
+<div class="lab">
+<h4>Resources</h4>
+<ul>
+  <li>Free Microsoft 365 dev tenant.</li>
+  <li>Microsoft Defender for Cloud Apps (free trial).</li>
+  <li>Splunk free tier.</li>
+</ul>
+<h4>Tasks</h4>
+<ol>
+  <li>Enable Entra ID logs; send to M365D.</li>
+  <li>Author Sigma for OAuth grant abuse.</li>
+  <li>Author Sigma for MFA fatigue (many denied).</li>
+  <li>Author Sigma for token replay.</li>
+  <li>Test by attempting benign OAuth grant.</li>
+  <li>Build dashboard of top 10 high-risk sign-ins.</li>
+</ol>
+<h4>Acceptance</h4>
+<ul class="checklist">
+  <li>3 rules in production.</li>
+  <li>Dashboard live.</li>
+  <li>10-page lab report.</li>
+</ul>
+</div>
+
+<h1 id="lab13">Lab 13 - YARA Lab (2 h)</h1>
+<div class="lab">
+<h4>Resources</h4>
+<ul>
+  <li>YARA from VirusTotal.</li>
+  <li>Mimic samples from the Yara-rules GitHub repo.</li>
+  <li>Volatility 3 to scan .lime memory image.</li>
+</ul>
+<h4>Tasks</h4>
+<ol>
+  <li>Write 5 YARA rules for known malware.</li>
+  <li>Run against a memory image.</li>
+  <li>Score precision/recall by hand.</li>
+  <li>Document FP scenarios.</li>
+</ol>
+<h4>Acceptance</h4>
+<ul class="checklist">
+  <li>5 rules authored.</li>
+  <li>Ran against real artefact.</li>
+  <li>Report.</li>
+</ul>
+</div>
+
+<h1 id="lab14">Lab 14 - Purple Team Tabletop (2 h)</h1>
+<div class="lab">
+<h4>Resources</h4>
+<ul>
+  <li>3-5 colleague participants.</li>
+  <li>Pick one of the Worked-Examples scenarios.</li>
+  <li>Whiteboard.</li>
+</ul>
+<h4>Tasks</h4>
+<ol>
+  <li>Read scenario.</li>
+  <li>Time-box each phase per SOC 800-61 lifecycle.</li>
+  <li>Record gaps in detection/response.</li>
+  <li>Author 3 new Sigma rules to fill gaps.</li>
+</ol>
+<h4>Acceptance</h4>
+<ul class="checklist">
+  <li>Tabletop minutes.</li>
+  <li>3 new Sigma rules.</li>
+  <li>Lessons-learned summary.</li>
+</ul>
+</div>
+
+<div class="warning-box">
+<strong>⚠ Important:</strong>
+<ul>
+<li>Only run hunts and SOAR playbooks in <strong>your own lab</strong> or where you have explicit authorisation.</li>
+<li>Document everything. Time-stamped screenshots are evidence.</li>
+<li>Create regression tests — a detection that worked today may break tomorrow.</li>
+</ul>
+</div>
+
+</main>
+
+<nav class="next-prev">
+<a href="Worked-Examples.html" class="prev">⬅ Worked Examples</a>
+<a href="index.html" class="next">🏠 Home</a>
+</nav>
+
+</body>
+</html>

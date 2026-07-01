@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Part 11 — Career Roadmap</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="../index.html">🏠 Home</a> &rsaquo; <strong>Part 11 — Career Roadmap</strong>
+</nav>
+
+<header class="part-header">
+<h1>Part 11 — Career Roadmap — From Analyst to SOC Manager</h1>
+<p class="subtitle">A blueprint for becoming a SOC Manager. Includes salary bands,
+certification paths, what to study, and how to stand out.</p>
+
+<div class="chapters">
+<a href="#c1"><span class="ch-num">1</span> SOC Career Stages</a>
+<a href="#c2"><span class="ch-num">2</span> Skill Acquisition Per Stage</a>
+<a href="#c3"><span class="ch-num">3</span> Certification Roadmap</a>
+<a href="#c4"><span class="ch-num">4</span> Salary Bands</a>
+<a href="#c5"><span class="ch-num">5</span> Reading List &amp; Resources</a>
+<a href="#c6"><span class="ch-num">6</span> Community &amp; Conferences</a>
+<a href="#c7"><span class="ch-num">7</span> Common Pitfalls</a>
+<a href="#c8"><span class="ch-num">8</span> Manager Mindset</a>
+<a href="#c9"><span class="ch-num">9</span> 30/60/90-Day Manager Plan</a>
+<a href="#c10"><span class="ch-num">10</span> Sample Interview Q for Manager</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="c1">Chapter 1 — SOC Career Stages</h1>
+
+<p>The SOC has a clear axis of progression. The most important shift is from
+<em>doing</em> to <em>enabling</em>, because the latter multiplies.</p>
+
+<table>
+<thead>
+<tr><th>Stage</th><th>Title</th><th>Span yrs (typ.)</th><th>Salary (USD/global)</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>Tier-1 SOC Analyst</td><td>0-2</td><td>$50 K - $80 K</td></tr>
+<tr><td>2</td><td>SOC Analyst</td><td>2-4</td><td>$75 K - $110 K</td></tr>
+<tr><td>3</td><td>Sr SOC Analyst / Tier-3</td><td>4-7</td><td>$100 K - $160 K</td></tr>
+<tr><td>4</td><td>Lead Analyst / Detection Eng</td><td>6-9</td><td>$130 K - $200 K</td></tr>
+<tr><td>5</td><td>SOC Manager</td><td>9-12</td><td>$170 K - $250 K</td></tr>
+<tr><td>6</td><td>Sr Mgr / Director</td><td>12-15+</td><td>$220 K - $400 K + LTI</td></tr>
+</tbody>
+</table>
+
+<p>(Global ranges vary; India Tier-1 ~ ₹8-15 LPA, Manager ~ ₹30-60 LPA;
+MENA Manager ~ SAR 240 K – 400 K.)</p>
+
+<h1 id="c2">Chapter 2 — Skill Acquisition Per Stage</h1>
+
+<h3>Stage 1 — Tier-1</h3>
+<ul>
+  <li>SIEM basic search (Splunk or ELK)</li>
+  <li>Runbook execution</li>
+  <li>Critical: accuracy, hygiene, ticket quality</li>
+</ul>
+
+<h3>Stage 2 — Analyst</h3>
+<ul>
+  <li>Network fundamentals (TCP/IP, DNS, HTTP, TLS)</li>
+  <li>Windows internals (process, registry, services)</li>
+  <li>Phishing investigation</li>
+</ul>
+
+<h3>Stage 3 — Senior</h3>
+<ul>
+  <li>MITRE ATT&amp;CK mapping</li>
+  <li>Sigma rules</li>
+  <li>One scripting language (Python)</li>
+</ul>
+
+<h3>Stage 4 — Lead / Engineer</h3>
+<ul>
+  <li>Detection-as-code pipeline</li>
+  <li>SOAR playbook authoring</li>
+  <li>Threat-hunt methodology</li>
+</ul>
+
+<h3>Stage 5 — Manager</h3>
+<ul>
+  <li>Hiring + retention</li>
+  <li>KPIs, reporting</li>
+  <li>Runbook library governance</li>
+  <li>Vendor management</li>
+  <li>Cross-team leadership</li>
+</ul>
+
+<h3>Stage 6+ — Director</h3>
+<ul>
+  <li>Roadmap + budget</li>
+  <li>Board / CISO interface</li>
+  <li>Strategic SOC build-out</li>
+</ul>
+
+<h1 id="c3">Chapter 3 — Certification Roadmap</h1>
+
+<table>
+<thead>
+<tr><th>Stage</th><th>Cert</th><th>Study</th><th>Cost</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>CompTIA Security+ / Blue Team Level 1 (BTL1)</td><td>15-30 d</td><td>~$400</td><td>Baseline</td></tr>
+<tr><td>1</td><td>CompTIA CySA+</td><td>2-4 mo</td><td>~$400</td><td>Recommended</td></tr>
+<tr><td>2</td><td>BTL2 / SANS SEC275</td><td>1-2 mo</td><td>$5-9 K</td><td>SANS-style hands-on</td></tr>
+<tr><td>3</td><td>SANS SEC504 / GCIH</td><td>6 mo weekend</td><td>$8 K</td><td>Incident Handling</td></tr>
+<tr><td>3</td><td>GCFA / GNFA</td><td>Self-paced</td><td>$8 K</td><td>Forensics</td></tr>
+<tr><td>4</td><td>GMON / GDAT</td><td>Self-paced</td><td>$8 K</td><td>Continuous monitoring</td></tr>
+<tr><td>5</td><td>CISSP / CISM</td><td>3-6 mo</td><td>~$700</td><td>Mgmt track</td></tr>
+<tr><td>5</td><td>GSLC / GSEM</td><td>Self-paced</td><td>$8 K</td><td>SANS mgmt path</td></tr>
+<tr><td>6</td><td>CCSP / CRISC</td><td>3-6 mo</td><td>~$600</td><td>If cloud risk focus</td></tr>
+</tbody>
+</table>
+
+<div class="box tip">
+<h3 style="margin-top:0">🎓 Sequence Recommendation</h3>
+<p>Security+ → CySA+ → GIAC cert (GCIH) → CISM/CISSP. Most employers sponsor
+SANS ($7000-9000); take advantage.</p>
+</div>
+
+<h1 id="c4">Chapter 4 — Salary Bands</h1>
+
+<h3>US (Approximate, 2024 data)</h3>
+<table>
+<thead>
+<tr><th>Role</th><th>Jr</th><th>Mid</th><th>Sr</th></tr>
+</thead>
+<tbody>
+<tr><td>SOC Analyst</td><td>$55 K</td><td>$90 K</td><td>$135 K</td></tr>
+<tr><td>SOC Senior / Engineer</td><td>$110 K</td><td>$150 K</td><td>$200 K</td></tr>
+<tr><td>SOC Manager</td><td>$140 K</td><td>$200 K</td><td>$250 K</td></tr>
+<tr><td>SOC Director</td><td>$200 K</td><td>$280 K</td><td>$400 K</td></tr>
+</tbody>
+</table>
+
+<h3>India (LPA)</h3>
+<table>
+<thead>
+<tr><th>Role</th><th>Jr</th><th>Mid</th><th>Sr</th></tr>
+</thead>
+<tbody>
+<tr><td>SOC Analyst</td><td>8</td><td>15</td><td>26</td></tr>
+<tr><td>SOC Engineer</td><td>15</td><td>25</td><td>45</td></tr>
+<tr><td>SOC Manager</td><td>30</td><td>55</td><td>90</td></tr>
+<tr><td>SOC Director</td><td>55</td><td>90</td><td>160</td></tr>
+</tbody>
+</table>
+
+<h3>Compensation Mix</h3>
+<ul>
+  <li>Base 60-70%</li>
+  <li>On-call stipend</li>
+  <li>Bonus 5-15% (often tied to MTTR/audit outcomes)</li>
+  <li>LTI (RSU/PSU) at senior+ levels</li>
+</ul>
+
+<h1 id="c5">Chapter 5 — Reading List &amp; Resources</h1>
+
+<h3>Books</h3>
+<ul>
+  <li>"Blue Team Handbook" — Don Murdoch (SOC field operations)</li>
+  <li>"Crafting the InfoSec Playbook" — Raffael Marty</li>
+  <li>"Applied Network Security Monitoring" — Chris Sanders</li>
+  <li>"Threat Modeling" — Adam Shostack</li>
+  <li>"Cybersecurity Operations Handbook" — R. Ellis</li>
+</ul>
+
+<h3>Websites</h3>
+<ul>
+  <li>SigmaHQ — sigmarules.info</li>
+  <li>MITRE ATT&amp;CK — attack.mitre.org</li>
+  <li>SANS Internet Storm Center — isc.sans.org</li>
+  <li>YARA Forge — yaraforge.org</li>
+  <li>Atomic Red Team — atomicredteam.io</li>
+  <li>The DFIR Report — thedfirreport.com</li>
+</ul>
+
+<h3>Podcasts / YouTube</h3>
+<ul>
+  <li>SANS DFIR Summit (YouTube)</li>
+  <li>Cyber Threat Perspective by CrowdStrike</li>
+  <li>"Recorded Future — Inside Threat Intelligence"</li>
+  <li>DFIRmadness (Richard Davis)</li>
+</ul>
+
+<h3>Twitter/X &amp; Mastodon</h3>
+<ul>
+  <li>@Cyb3rWard0g / @CyberRaiju / @TheDFIRReport / @sans_ISC</li>
+  <li>Mastodon: infosec.exchange — great community</li>
+</ul>
+
+<h1 id="c6">Chapter 6 — Community &amp; Conferences</h1>
+
+<h3>Annual Conferences</h3>
+<ul>
+  <li><strong>SANS SOC / DFIR Summit</strong> — Nashville/Aug.</li>
+  <li><strong>FIRST Conference</strong> — global; IR/CERT/CSIRT.</li>
+  <li><strong>RSA Conference</strong> — San Francisco/Apr; broader.</li>
+  <li><strong>Black Hat / Def Con</strong> — Las Vegas/Aug.</li>
+  <li><strong>HackTheBox / TryHackMe conferences</strong> — community-driven.</li>
+  <li><strong>BSides</strong> — local, free, friendly.</li>
+</ul>
+
+<h3>Hackathons &amp; CTFs</h3>
+<ul>
+  <li>CyberDefenders — blue-team CTFs daily</li>
+  <li>Blue Team VS Red Team — HackTheBox Box Rooms</li>
+  <li>SANS Holiday Hack — December</li>
+</ul>
+
+<h1 id="c7">Chapter 7 — Common Pitfalls</h1>
+
+<div class="box danger">
+<h3 style="margin-top:0">⚠ Top 10 Mistakes People Make in SOC Career</h3>
+<ol>
+  <li><strong>Staying in comfort of T1 for &gt; 4 yrs</strong> — avoid plateaus.</li>
+  <li><strong>Chasing certs without ops experience</strong> — cert ≠ skill.</li>
+  <li><strong>Treat SOC as IT operations</strong> — security ≠ infra.</li>
+  <li><strong>Ignore soft skills</strong> — briefing, writing, mentoring.</li>
+  <li><strong>Burn bridge with IR / vulnerability mgmt</strong> — partnerships matter.</li>
+  <li><strong>Skip post-incident reflection</strong> — lessons = fuel for growth.</li>
+  <li><strong>Become one-trick pony (Splunk-only)</strong> — diversify.</li>
+  <li><strong>Burnout with no plan</strong> — 24×7 ops drain; manage.</li>
+  <li><strong>Skipping governance</strong> — process helps you scale.</li>
+  <li><strong>No visibility</strong> — communicate success metrics up.</li>
+</ol>
+</div>
+
+<h1 id="c8">Chapter 8 — Manager Mindset</h1>
+
+<p>From operator to manager — a hard leap. These are the new muscles:</p>
+
+<ul>
+  <li><strong>Trade-off thinking</strong>: every choice helps some, hurts some.</li>
+  <li><strong>Delegation</strong>: people should grow; not everything should run through you.</li>
+  <li><strong>Calm under fire</strong>: in crisis, your team reads your temperature.</li>
+  <li><strong>Strategic patience</strong>: 18-month outcome, not 18-day.</li>
+  <li><strong>Boundary setting</strong>: protect team's time off.</li>
+</ul>
+
+<div class="scenario">
+<h3>🧠 Real Story: A First-Time SOC Manager</h3>
+<p>Sarah was top Tier-3 with 9 yrs experience. She became manager. Week 1 she
+tried handling every alert herself. By day 30 her team was burned, the queue
+doubled, she was sleeping 4 h. Lesson: hire her own replacement as Tier-3 lead,
+delegate back to the team, regain calendar for hiring + roadmaps.</p>
+</div>
+
+<h1 id="c9">Chapter 9 — 30/60/90-Day Manager Plan</h1>
+
+<h3>First 30 Days — Listen &amp; Learn</h3>
+<ul>
+  <li>Meet every team member 1:1.</li>
+  <li>Review last 6 months' incidents and reports.</li>
+  <li>Run an "as-is" assessment: tech, process, people.</li>
+  <li>Reaffirm team's favourite projects.</li>
+</ul>
+
+<h3>31-60 Days — Cadence &amp; Quick Wins</h3>
+<ul>
+  <li>Stand up daily standup + week-arc.</li>
+  <li>Address top 3 issues from as-is assessment.</li>
+  <li>Meet peer managers (IT, Legal, Comms).</li>
+</ul>
+
+<h3>61-90 Days — Strategy &amp; Plan</h3>
+<ul>
+  <li>Publish a 12-month ops plan (KPIs + tech + people).</li>
+  <li>Run first quarterly tabletop.</li>
+  <li>Hire or fill gaps.</li>
+</ul>
+
+<h1 id="c10">Chapter 10 — Sample Interview Q for SOC Manager</h1>
+
+<table>
+<thead>
+<tr><th>Topic</th><th>Question</th></tr>
+</thead>
+<tbody>
+<tr><td>Vision</td><td>"Tell me how you'd build a SOC from scratch for a 1000-employee mid-market company."</td></tr>
+<tr><td>Trade-offs</td><td>"Budget doesn't grow, but alert volume doubles. What's your plan?"</td></tr>
+<tr><td>Crisis mgmt</td><td>"3 AM, your team suspects a ransomware outbreak. Walk me through your first hour."</td></tr>
+<tr><td>People</td><td>"You have 2 high-performers in conflict. How do you handle it?"</td></tr>
+<tr><td>Compliance</td><td>"Audit is 6 weeks out, but your tooling is uneven. How do you prepare evidence?"</td></tr>
+<tr><td>Strategy</td><td>"How would you choose between Splunk and Elastic for a SOC today?"</td></tr>
+<tr><td>Reporting</td><td>"Show me how you'd brief the CISO on a 1-page weekly report."</td></tr>
+</tbody>
+</table>
+
+<div class="box success">
+<h3 style="margin-top:0">🎯 What Reviewers Look For</h3>
+<p>Concrete answers; trade-off awareness; data-anchored recommendations;
+people-first thinking; calm tone under pressure.</p>
+</div>
+
+<h1>📌 Recap</h1>
+<ul class="checklist">
+  <li>SOC has a clear career ladder: T1 → Manager → Director.</li>
+  <li>Certs + ops experience together; SANS sponsorship helps.</li>
+  <li>Salary bands growing fast in MSSP/critical sectors.</li>
+  <li>Build reading habit, CTF habit, community ties.</li>
+  <li>Mindset shift: from operator to delegator, trade-off thinking.</li>
+  <li>30/60/90 day plan paints you as a manager on day 1.</li>
+  <li>Interview prep: scenarios, calm tone, data-first.</li>
+</ul>
+
+<h1>Beyond SOC Director &middot; The CISO Track</h1>
+
+<p>If you stay on the security leadership track, SOC Director → CISO is a common next jump. Differences:</p>
+
+<table class="matrix">
+<thead><tr><th>SOC Director</th><th>CISO</th></tr></thead>
+<tbody>
+<tr><td>Tactical ops, MITRE coverage</td><td>Strategic risk, board view</td></tr>
+<tr><td>Hands-on with tech</td><td>Hands-on with executives</td></tr>
+<tr><td>Runbooks &amp; playbooks</td><td>Policies &amp; budget</td></tr>
+<tr><td>Metric: MTTR</td><td>Metric: cyber-risk $ postured</td></tr>
+<tr><td>Reports: SOC weekly</td><td>Reports: board, audit, regulator</td></tr>
+</tbody>
+</table>
+
+<p>Skills to bridge:</p>
+<ul>
+  <li>Public speaking — board, regulator briefings.</li>
+  <li>Risk quantification — FAIR, NIST CSF.</li>
+  <li>Business fluency — KPIs tied to dollars.</li>
+  <li>Vendor negotiation — multi-million security deals.</li>
+  <li>Legal literacy — beyond SOC. GDPR, breach disclosure, contractual indemnity.</li>
+  <li>Mentorship — successor planning.</li>
+</ul>
+
+<h1>Adjacent Career Tracks from SOC</h1>
+
+<ul>
+  <li><strong>Detection Engineering Lead</strong>: stick with detection, deeper ML/ML.</li>
+  <li><strong>SOC Architect</strong>: design next-gen tooling for the org or for an MSSP.</li>
+  <li><strong>Threat Intelligence Lead</strong>: pivot to intel-led hunting.</li>
+  <li><strong>Red-Team Leader</strong>: career-switch into offensive via purple-team work.</li>
+  <li><strong>GRC Lead</strong>: pivot into risk and compliance management.</li>
+  <li><strong>Security Product Manager</strong>: pivot into vendor-side product.</li>
+  <li><strong>Privacy / DPO Lead</strong>: if SOC data governance matters to you.</li>
+</ul>
+
+<h1>Common Pitfalls at Mid-Career</h1>
+
+<ol>
+  <li>Stay too long as a senior IC — get stuck.</li>
+  <li>Move to manager too soon — without people-skills.</li>
+  <li>Sticking in defence only — without exposure to red-team/intel.</li>
+  <li>Cert-collector without application.</li>
+  <li>Networking only inside the firm — no external community.</li>
+  <li>Burning out under on-call without rest — and quitting.</li>
+  <li>Becoming a bottleneck — refuse to delegate.</li>
+</ol>
+
+<h1>Salary Negotiation Cheat-Sheet</h1>
+
+<p>Strong points to use in negotiation:</p>
+<ul>
+  <li>Specific metric improvements you drove (MTTR dropped 60%).</li>
+  <li>Saved money via tool consolidation.</li>
+  <li>Specific incidents you led handled cleanly.</li>
+  <li>Certs attained this year.</li>
+  <li>Cross-functional projects (driving IAM x SOC project).</li>
+  <li>Industry market data (Glassdoor, levels.fyi, peers' chat).</li>
+</ul>
+
+<p>End of book. For quick reference, visit <a href="../Appendix-Reference.html">Appendix</a>, the
+<a href="../Bonus-Advanced.html">Bonus</a>, or try the
+<a href="../Practical-Exercises.html">hands-on labs</a>.</p>
+
+</main>
+
+<nav class="next-prev">
+<a href="part10-cases.html" class="prev">⬅ Part 10</a>
+<a href="../Appendix-Reference.html" class="next">Appendix</a>
+</nav>
+
+</body>
+</html>

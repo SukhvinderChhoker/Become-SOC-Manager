@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Part 7 — SOC Operations Cadence</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="../index.html">🏠 Home</a> &rsaquo; <strong>Part 7 — SOC Operations Cadence</strong>
+</nav>
+
+<header class="part-header">
+<h1>Part 7 — SOC Operations Cadence</h1>
+<p class="subtitle">A SOC operates 24×7, but its routines are calendrical.
+Master the daily → yearly cadence and the SOC operates itself.</p>
+
+<div class="chapters">
+<a href="#c1"><span class="ch-num">1</span> The SOC Calendar</a>
+<a href="#c2"><span class="ch-num">2</span> Daily Tasks</a>
+<a href="#c3"><span class="ch-num">3</span> Weekly Tasks</a>
+<a href="#c4"><span class="ch-num">4</span> Monthly Tasks</a>
+<a href="#c5"><span class="ch-num">5</span> Quarterly Tasks</a>
+<a href="#c6"><span class="ch-num">6</span> Yearly Tasks &amp; Planning</a>
+<a href="#c7"><span class="ch-num">7</span> Shift Handover</a>
+<a href="#c8"><span class="ch-num">8</span> On-Call Operations</a>
+<a href="#c9"><span class="ch-num">9</span> Hiring &amp; Onboarding Calendar</a>
+<a href="#c10"><span class="ch-num">10</span> Tabletop Exercise Cadence</a>
+</div>
+</header>
+
+<main>
+
+<h1 id="c1">Chapter 1 — The SOC Calendar</h1>
+
+<div class="diagram">
+  ┌─────────────────────────────────────────────────────────────┐
+  │  Time Horizon         Owners                Cadence          │
+  ├─────────────────────────────────────────────────────────────┤
+  │  Per-Shift         Tier-1 / Lead             8 h handover     │
+  │  Daily             Lead/Manager              Stand-up         │
+  │  Weekly            Manager / CISO            Review + hunt    │
+  │  Monthly           Manager                   MBR / tuning     │
+  │  Quarterly         Manager + Council         Pentest + audit  │
+  │  Yearly            Director + CISO           Roadmap budget   │
+  └─────────────────────────────────────────────────────────────┘
+</div>
+
+<h1 id="c2">Chapter 2 — Daily Tasks</h1>
+
+<h3>Stand-up (every working day, 09:30 — 15 min)</h3>
+<ul>
+  <li>Who is on shift today/tonight.</li>
+  <li>Yesterday's SEV-1/2 cases — closed or open?</li>
+  <li>Today: planned absences, audits, customer escalations.</li>
+  <li>Any TO-DOs from last hour calls.</li>
+  <li>One-minute knowledge share (rotates).</li>
+</ul>
+
+<h3>Per-Shift Handover (every 8 h — 15 min)</h3>
+<ol>
+  <li>Open tickets (state by priority).</li>
+  <li>Active incidents / war rooms currently open.</li>
+  <li>Tools/sys state: SIEM health, EDR coverage, drift alerts.</li>
+  <li>Pending approvals (SOAR with human gate).</li>
+  <li>Threat-intel flux overnight.</li>
+  <li>Calendar: who's on next shift.</li>
+</ol>
+
+<h3>Daily Health Checks (Operator Checklist)</h3>
+<ul class="checklist">
+  <li>SIEM/ingest primary green? replication lag &lt; 60 s?</li>
+  <li>EDR coverage &gt; 99% of fleet? Removed/added 1% tolerance?</li>
+  <li>SOAR platform responsive?</li>
+  <li>Critical alerts queued? count &lt; 15.</li>
+  <li>DLP/quarantine queue cleared at end of business?</li>
+  <li>Outbound EDR outbound rate &lt; 1% hosts with non-allowlisted DNS?</li>
+  <li>Backups run green? last full backup &lt; 24 h?</li>
+  <li>Email deliverability for SOC mailbox &lt; 4 h?</li>
+</ul>
+
+<h3>Daily Detection Tuning (15 min)</h3>
+<ul>
+  <li>Top 5 highest-firing rules yesterday — reclassify FP/BT.</li>
+  <li>Any new IOC from yesterday's intel — push to detection backlog.</li>
+  <li>Any rule errors (false-firing on maintenance windows)?</li>
+</ul>
+
+<h3>Daily CTI Refresh</h3>
+<ul>
+  <li>Check feeds.</li>
+  <li>Filter to "applicable to this org".</li>
+  <li>Push to TIP.</li>
+</ul>
+
+<h1 id="c3">Chapter 3 — Weekly Tasks</h1>
+
+<h3>Tuesday — Tuning Review (90 min, Owner: Lead)</h3>
+<ol>
+  <li>Top 50 firing rules / week.</li>
+  <li>FP% per rule.</li>
+  <li>Approve suppressions, scope filters.</li>
+  <li>Define tweaks for next week.</li>
+</ol>
+
+<h3>Wednesday — Hunt (90 min, Owner: Tier-2/3)</h3>
+<ol>
+  <li>Pick hypothesis from library.</li>
+  <li>Run search across environment.</li>
+  <li>Document findings.</li>
+  <li>Drives detection backlog.</li>
+</ol>
+
+<h3>Thursday — Incident Review (60 min, Owner: Manager)</h3>
+<ol>
+  <li>All SEV-1/2 from last week — outcome.</li>
+  <li>Lesson's learnt list — pick one for deep-dive.</li>
+  <li>Playbook updates.</li>
+</ol>
+
+<h3>Friday — Weekly Metrics (30 min, Owner: Manager)</h3>
+<table>
+<thead>
+<tr><th>Metric</th><th>This Week</th><th>Trend</th></tr>
+</thead>
+<tbody>
+<tr><td>SEV-1 count</td><td>X</td><td>up/down</td></tr>
+<tr><td>SEV-2 count</td><td>X</td><td>up/down</td></tr>
+<tr><td>MTTD</td><td>X min</td><td>up/down</td></tr>
+<tr><td>MTTR</td><td>X min</td><td>up/down</td></tr>
+<tr><td>Closed-in-SLA %</td><td>%</td><td>up/down</td></tr>
+<tr><td>Backlog at week-end</td><td>X tickets</td><td>up/down</td></tr>
+<tr><td>Hunt findings</td><td>X</td><td>up/down</td></tr>
+<tr><td>New rules deployed</td><td>X</td><td>up/down</td></tr>
+</tbody>
+</table>
+
+<h1 id="c4">Chapter 4 — Monthly Tasks</h1>
+
+<h3>Month-End Reporting (Owner: Manager)</h3>
+<ol>
+  <li>Compile monthly metrics pack.</li>
+  <li>Build executive deck (5-7 slides).</li>
+  <li>Walk it through with CISO + IT leadership.</li>
+</ol>
+
+<h3>Audit &amp; Compliance</h3>
+<ul>
+  <li>Re-test that all critical controls have detection.</li>
+  <li>Update log retention evidence.</li>
+  <li>Test backup restoration (one random host).</li>
+</ul>
+
+<h3>Use-Case Library Update</h3>
+<ul>
+  <li>New threats covered?</li>
+  <li>Dead rules (zero fires &gt; 60 days) → retire.</li>
+</ul>
+
+<h3>Tabletop</h3>
+<ul>
+  <li>Once a month with leadership + business owners.</li>
+  <li>Scenario rotates per quarter.</li>
+</ul>
+
+<h3>Vendor Reviews</h3>
+<ul>
+  <li>MSSP scorecard.</li>
+  <li>SaaS service uptime SLA check.</li>
+  <li>Renewals 90 days out — escalate pricing negotiation.</li>
+</ul>
+
+<h1 id="c5">Chapter 5 — Quarterly Tasks</h1>
+
+<h3>Q — Detection Coverage Refresh</h3>
+<ul>
+  <li>Update MITRE ATT&amp;CK layer to production.</li>
+  <li>Identify top 5 new TTPs relevant to industry in the last quarter.</li>
+  <li>Author 3-5 detection rules based on intel.</li>
+</ul>
+
+<h3>Q — Purple-Team Exercise</h3>
+<ol>
+  <li>Schedule 1-2 week engagement.</li>
+  <li>Adversary emulator runs TTP set.</li>
+  <li>SOC measures detection fidelity.</li>
+  <li>Output: detection improvement backlog.</li>
+</ol>
+
+<h3>Q — Stakeholder Briefing</h3>
+<ul>
+  <li>Quarterly risk brief to CISO/Board.</li>
+  <li>Include: industry trends, attacks we saw, posture deltas, hires/investments.</li>
+  <li>One-page infographic + 15-min deck.</li>
+</ul>
+
+<h3>Q — Internal Vulnerability Audit</h3>
+<ul>
+  <li>Cross-check: every CRITICAL CVE released X weeks back
+    is covered either by patch OR detection.</li>
+  <li>Reassess supply-chain risk register.</li>
+</ul>
+
+<h3>Q — Compliance Evidence Refresh</h3>
+<ul>
+  <li>Re-collect SOC 2, ISO 27001 evidence (e.g., logs, retention).</li>
+  <li>Refresh risk register.</li>
+</ul>
+
+<h1 id="c6">Chapter 6 — Yearly Tasks &amp; Planning</h1>
+
+<h3>Annum — Annual Planning</h3>
+<ol>
+  <li><strong>Vision refresh</strong> — 3-year SOC roadmap.</li>
+  <li><strong>Budget cycle</strong> — licence renewals, headcount plans.</li>
+  <li><strong>Tool refresh</strong> — re-evaluate SIEM, EDR, SOAR.</li>
+  <li><strong>Risk register</strong> — major updates.</li>
+</ol>
+
+<h3>Annum — External Pentest</h3>
+<ul>
+  <li>Independent vendor tests the SOC's effectiveness.</li>
+  <li>Costs $30 K-100 K for mid-mature org.</li>
+  <li>Output: SOC gaps + maturity model rating.</li>
+</ul>
+
+<h3>Annum — Roster Refresh</h3>
+<ul>
+  <li>Skills matrix: who can do what.</li>
+  <li>Identify gaps; hire.</li>
+  <li>Cross-train.</li>
+</ul>
+
+<h3>Annum — Compliance Audit</h3>
+<ul>
+  <li>Big external audit (e.g., SOC 2 Type II).</li>
+  <li>IR Plan exercise and sign-off.</li>
+  <li>Tooling: Check the SOC's ability to demonstrate evidence.</li>
+</ul>
+
+<h1 id="c7">Chapter 7 — Shift Handover</h1>
+
+<div class="scenario">
+<h3>🧠 Real Risk</h3>
+<p>The night shift closes ticket #INF-2917 as "false positive" because they think
+the user-account-auth events are someone copying files during a maintenance
+window. Actually, it was a real intrusion. Day shift wakes up with no context.
+Without proper handover, the breach persists for 30 days until a hunt reveals it.</p>
+</div>
+
+<h3>Handover Template</h3>
+<pre><code class="code">SHIFT HANDOVER — [Out: Shift A | In: Shift B]
+TIMESTAMP: 2024-09-12 16:00 UTC
+DATE:       Thursday
+
+1. ACTIVE INCIDENTS (SEV-1/2)
+  - INC-2103: Ransomware pattern in finance dev VM (Open as of 14:50). Status: Host isolated, IR pending. Owner: Eric.
+
+2. ALERT QUEUE
+  - Critical: 4 (3 ack'd, 1 ack due in 30 min)
+  - High: 17
+  - Medium: 142 (within backlog SLA)
+
+3. ONGOING INVESTIGATIONS
+  - Hunt H-21 (suspicious DNS): kickoff underway; results expected tomorrow 09:00.
+  - User PAT related to INC-2103 pending decision.
+
+4. SYSTEM HEALTH
+  - Wazuh indexer lag: 12 s (acceptable; avg 8 s)
+  - Cortex EDR coverage: 99.2%
+  - Note: Splunk indexer 3 elevated RAM warnings; ticket TKT-3018 open.
+
+5. CTI / BRIEFS PENDING ACTION
+  - Adobe Reader CVE-2024-34014 — apply patch approved, deploy window tonight.
+
+6. PEOPLE STATUS (Shift B)
+  - Sleeper: Tom / Sudesh
+  - On-call engineer: Macy (incident bridge pin 8823#)
+
+7. NOTES
+  - Marketing team launching new microsite at 17:00 — expect noise.
+</code></pre>
+
+<h1 id="c8">Chapter 8 — On-Call Operations</h1>
+
+<h3>On-Call Schedule (8-person SOC, 24×7)</h3>
+<table>
+<thead>
+<tr><th>Week</th><th>Primary</th><th>Backup</th></tr>
+</thead>
+<tbody>
+<tr><td>Mon Day</td><td>Alice</td><td>Bob</td></tr>
+<tr><td>Mon Night</td><td>Charlie</td><td>Dan</td></tr>
+<tr><td>Tue Day</td><td>Bob</td><td>Alice</td></tr>
+<tr><td>Tue Night</td><td>Dan</td><td>Charlie</td></tr>
+</tbody>
+</table>
+
+<h3>Compensation</h3>
+<ul>
+  <li>On-call stipend per week ($200-$400 typical).</li>
+  <li>Incident-response bonus per SEV case.</li>
+  <li>Comp day off per shift if &gt; 6 hours of paging.</li>
+</ul>
+
+<h3>PagerDuty / OpsGenie Setup</h3>
+<ul>
+  <li>Schedule weeks in advance.</li>
+  <li>Rotation rules: every 4 weeks SOC Manager is on-call as backstop.</li>
+  <li>Bypass: SOC Director active during SEV-1 always.</li>
+</ul>
+
+<h1 id="c9">Chapter 9 — Hiring &amp; Onboarding Calendar</h1>
+
+<table>
+<thead>
+<tr><th>Window</th><th>Milestone</th></tr>
+</thead>
+<tbody>
+<tr><td>Week -8</td><td>Candidate selected</td></tr>
+<tr><td>Week -6</td><td>Offer accepted</td></tr>
+<tr><td>Week -2</td><td>Hardware / accounts ordered</td></tr>
+<tr><td>Day 0</td><td>Day-0 welcome</td></tr>
+<tr><td>Week 1</td><td>Buddy assignment, tools intro, runbooks</td></tr>
+<tr><td>Week 2</td><td>Shadow tier-1 shift</td></tr>
+<tr><td>Week 3</td><td>Take T1 queue with buddy support</td></tr>
+<tr><td>Month 1</td><td>Lateral: SIEM search basics, run the alert queue solo</td></tr>
+<tr><td>Month 2</td><td>Take T2 escalations with assistance</td></tr>
+<tr><td>Month 3</td><td>SOC rotation: complete one monthly report</td></tr>
+<tr><td>Month 6</td><td>Goals review</td></tr>
+</tbody>
+</table>
+
+<h3>Onboarding Reading List (Tier-1)</h3>
+<ol>
+  <li>Master appendices A &amp; B (rule catalogue, queries).</li>
+  <li>Run-through of every playbook in Part 5.</li>
+  <li>Read last 5 lesson's learnt reports.</li>
+  <li>Walk-through of all dashboards used daily.</li>
+</ol>
+
+<h1 id="c10">Chapter 10 — Tabletop Exercise Cadence</h1>
+
+<table>
+<thead>
+<tr><th>Frequency</th><th>Audience</th><th>Scenario</th></tr>
+</thead>
+<tbody>
+<tr><td>Monthly</td><td>SOC analysts</td><td>Tactical — single alert ran true-positive</td></tr>
+<tr><td>Quarterly</td><td>SOC + IT + Comms</td><td>Operational — ransomware affecting one BU</td></tr>
+<tr><td>Yearly</td><td>All stakeholders</td><td>Strategic — multi-vector exploit + data breach + regulator notification</td></tr>
+</tbody>
+</table>
+
+<h3>Sample Monthly Tabletop</h3>
+<ol>
+  <li>Pull one historical incident from IR archive.</li>
+  <li>Walk through with new analysts + lead.</li>
+  <li>What would you have done differently?</li>
+  <li>What detection rule is missing today?</li>
+</ol>
+
+<h3>Sample Quarterly Executive Tabletop</h3>
+<div class="scenario">
+<h3>🧠 Scenario: Multi-Factor Authentication Outage + Phishing Spike</h3>
+<p>"It's 8:00 am. MFA push is failing globally because of vendor outage. At the
+same time, your threat intel confirms 'Volt Typhoon' is targeting your sector
+with spear-phish tied to MFA-failure confusion. Walk us through your actions."</p>
+</div>
+
+<h3>Tabletop Facilitator's Checklist</h3>
+<ul class="checklist">
+  <li>Choose realistic scenario grounded in your industry.</li>
+  <li>Send pre-read to participants 48 h in advance (no spoilers).</li>
+  <li>30-min run-through + 30-min after-action.</li>
+  <li>Capture decisions, gaps, and assign actions.</li>
+  <li>Run within 4 days of action-list completion.</li>
+</ul>
+
+<h1>📌 Recap</h1>
+<h1>Detailed Day in the Life &middot; Tier-1 Analyst</h1>
+
+<p>A typical 12-hour shift for a tier-1 SOC analyst in a mature SOC:</p>
+
+<div class="diagram">
+06:55  - Arrive, sign-on, badge pick-up from locker; view SEIM dashboard overnight
+07:00  - Shift handover (15 min); review overnight alerts, 2 incidents still open
+07:15  - Triage P1 'Sentinel - Suspicious LSASS access' - escalate
+07:45  - Walk-through playbooks (read once, internalise); quick standup
+08:00  - Stand-up (15 min)
+08:20  - Start tier-1 alert queue: 56 items, 17 stuck from overnight
+08:25  - Beginning of bucket - phishing detector alerts 32 new items
+08:35  - 80% auto-classifier "phishing-bulk campaign" - close them
+08:50  - Pattern: one email targeted "VP of Finance" - escalate - true positive
+09:00  - Hunt-team briefing 30 min - hypothesis H02 stand-up
+11:30  - Lunch
+12:00  - Watch colleague's PE table-top exercise, take notes
+13:00  - Take over #sec-ir Slack channel; 12 messages unattended
+14:30  - Snippet: try to install Wireshark on sealed AVD - forced request fails as expected
+15:00  - Pull avconv into new shift; handover prep
+17:45  - Final pass-through queue - 0 open alerts
+18:00  - Hand over (15 min)
+</div>
+
+<h1>Detailed Day in the Life &middot; Tier-3 Detection Engineer</h1>
+
+<div class="diagram">
+08:00  - Stand-up; pipeline status review
+08:20  - Hunt hypothesis work (current hypothesis H02 - lateral movement)
+09:00  - Sigma rule authoring for new FIN7 technique
+09:30  - Translate via sigmac for Splunk + Elastic
+10:00  - Test against Atomic Red Team data set (14 tests)
+10:45  - 11 of 14 - good + tune 3
+11:00  - Pull-rule-acceptance pack, attached to RFC
+12:00  - Lunch
+12:30  - 60 minute pair w/ T1 colleague - mentoring scan + spike detection
+13:30  - Engineering offsite meeting - 1 hour w/ infra; pipeline Q
+15:30  - Routing work: help net-sec team query 'noisy CloudTrail'
+16:00  - Light IR support - unusual Okta MFA fatigue
+17:00  - Wrap notes for tomorrow's stand-up
+</div>
+
+<h1>Detailed Day in the Life &middot; SOC Manager</h1>
+
+<div class="diagram">
+07:00  - Check overnight Slack / emails (US region)
+07:30  - Daily stand-up
+08:00  - 1-on-1 mornings: 3 colleagues, 30 min each
+09:30  - Manager-only weekly: CISO checkpoint
+10:00  - Risk register walking; adjustments
+11:00  - Vendor sync - SIEM upgrade trial
+11:30  - Steering committee deck prep - 20 min
+12:00  - Lunch
+13:00  - Audit support: PCI-DSS check-in
+14:00  - Hiring: 2 candidate debriefing calls
+15:00  - 1-on-1 with senior Det-Eng
+15:30  - KPI work: weekly dashboard review
+16:30  - Customer comms: 1 call, log review
+17:00  - Wrap-up; tomorrow prep
+</div>
+
+<h1>Shift Cadence Deep-Dive</h1>
+
+<p>Different orgs run variations. Common ones:</p>
+
+<ul>
+  <li><strong>8-hour follow-the-sun</strong>: 3 shifts (Day/Eve/Night) per region; rotates weekly.</li>
+  <li><strong>12 hours Compressed</strong>: 4 on / 4 off pattern (Panama/4x4); less handover, more fatigue to manage.</li>
+  <li><strong>Follow-the-sun by region</strong>: India ↔ EU ↔ US handoff reduces night coverage; only viable for mature global SOCs.</li>
+  <li><strong>Office-hours only</strong>: coverage gap weekend; risk acceptance required.</li>
+  <li><strong>Hybrid managed</strong>: MSSP + in-house tier-3.</li>
+</ul>
+
+<h1>On-Call Hygiene</h1>
+
+<p>On-call fatigue forces churn. Practical tactics:</p>
+
+<ul>
+  <li>Rotate weekly, never monthly, for tier-1/2.</li>
+  <li>Stipend or equivalent comp time (pickable policy).</li>
+  <li>Pager rotation weighting by volume (e.g. off-hours alarms are paid double).</li>
+  <li>Page-out criteria: SEV-1 only outside business hours; SEV-3 batched to morning.</li>
+  <li>After-call recovery day mandatory if you paged &gt; 3 times that night.</li>
+  <li>Quarterly burden review: total pages per person.</li>
+</ul>
+
+<h1>Backup Coverage</h1>
+
+<p>When the primary on-call is offline (vacation, sick), the rotation must continue. Costly gaps happen often.</p>
+
+<ul>
+  <li>Always have 1 backup on shift.</li>
+  <li>Train cross-shift; document failover playbook.</li>
+  <li>Test failover twice a year.</li>
+</ul>
+
+<h1>Cultural Practices that Matter</h1>
+
+<ul>
+  <li>Standups start on time, end on time.</li>
+  <li>Handovers happen in writing; voice is bonus.</li>
+  <li>Every incident gets a 5-min debrief, regardless of severity.</li>
+  <li>Highlights & lowlights documented, shared.</li>
+  <li>Burnout signals monitored; rotations flexible.</li>
+</ul>
+
+<ul class="checklist">
+  <li>Daily shift handover, daily stand-up, daily tuning, daily CTI.</li>
+  <li>Weekly tuning, weekly hunt, weekly review.</li>
+  <li>Monthly reporting, monthly tabletop.</li>
+  <li>Quarterly purple-team + briefing + audit.</li>
+  <li>Annual roadmap, pentest, training refresh.</li>
+  <li>Handover format: structured template, named owners, state of tools.</li>
+  <li>On-call stipend + comp days = retention.</li>
+</ul>
+
+<p>Next → <a href="part8-compliance.html">Part 8 — Compliance &amp; Reporting</a>.</p>
+
+</main>
+
+<nav class="next-prev">
+<a href="part6-soar.html" class="prev">⬅ Part 6</a>
+<a href="part8-compliance.html" class="next">Part 8 — Compliance</a>
+</nav>
+
+</body>
+</html>

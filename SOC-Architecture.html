@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SOC Architecture &amp; Zero-Trust Operations</title>
+<link rel="stylesheet" href="chapters/style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+<a href="index.html">🏠 Home</a> &rsaquo; <strong>SOC Architecture</strong>
+</nav>
+
+<header class="part-header">
+<h1>🧭 SOC Architecture &amp; Zero-Trust Operations</h1>
+<p class="subtitle">The architectural foundation a modern SOC must understand:
+zero-trust, layered security, telemetry architecture, identity boundary, and
+how to plug all this into a SOC operated by humans first.</p>
+</header>
+
+<main>
+
+<h1>1 · Zero-Trust Principles (NIST SP 800-207)</h1>
+
+<ol>
+  <li><strong>Resources as the perimeter.</strong> Identity + device + workload = subject access.</li>
+  <li><strong>No implicit trust.</strong> Every request verified.</li>
+  <li><strong>Least privilege per-request.</strong> JIT access, micro-segment.</li>
+  <li><strong>Assume breach.</strong> Logging, segmentation, lateral movement containment.</li>
+  <li><strong>Continuous verification.</strong> Re-evaluate each session.</li>
+</ol>
+
+<h1>2 · Layered Security Stack</h1>
+
+<div class="diagram">
+Application
+Identity Layer    ← IdP, MFA, JIT
+Workload Layer    ← EDR, XDR, MVM, sandboxes
+Data Layer        ← DLP, CASB, encryption
+Network Layer     ← NDR, segmentation, ZTNA
+Host Layer        ← FIM, EDR, sysmon
+Logging Plane     ← SIEM, log pipes, identity telemetry
+Telemetry Plane   ← CTI, hunt, MDR feeds
+Governance Plane  ← GRC, ITSM, CMDB
+</div>
+
+<h1>3 · Telemetry Architecture</h1>
+
+<h3>3.1 Source Types</h3>
+<ul>
+  <li>Identity-aware (IdP, AD, OAuth grants)</li>
+  <li>Endpoint-aware (EDR, FIM, sysmon)</li>
+  <li>Network-aware (NDR, NetFlow, DNS, firewall, proxy)</li>
+  <li>Cloud-aware (CloudTrail, Azure activity, GCP audit)</li>
+  <li>Application-aware (auth logs, app dashboards)</li>
+  <li>SaaS-aware (M365, Google Workspace, Salesforce)</li>
+  <li>OT/IoT-aware (PLC telemetry, vendor appliances)</li>
+</ul>
+
+<h3>3.2 Forwarder Topologies</h3>
+<ul>
+  <li><strong>Agent-based</strong>: Sysmon, osquery, OSSEC, Wazuh agent.</li>
+  <li><strong>Agentless</strong>: WMI, SSH, syslog over UDP/TCP.</li>
+  <li><strong>Pull-based</strong>: AWS S3, CloudTrail via SQS, vendor API.</li>
+  <li><strong>Forwarders</strong>: Splunk UF, Logstash, Fluentd, syslog-NG.</li>
+</ul>
+
+<h3>3.3 Pipeline Steps</h3>
+<ol>
+  <li>Collect</li>
+  <li>Parse + normalise (CIM/ECS)</li>
+  <li>Enrich (geo, asset, user IDs)</li>
+  <li>Route by class to tier</li>
+  <li>Detect</li>
+  <li>Store (retention policy)</li>
+  <li>Index for search</li>
+</ol>
+
+<h1>4 · Identity Boundary</h1>
+
+<p>The identity boundary is now the most attacked surface. SOC must have:</p>
+
+<ul>
+  <li>Identity telemetry (logins, MFA, IdP grants, OAuth consent, device risk)</li>
+  <li>UEBA-driven behavioural baseline.</li>
+  <li>Detection rules for SaaS app abuse.</li>
+  <li>Service account governance: which accounts do what?</li>
+</ul>
+
+<h1>5 · Network Boundary (Purdue Model for OT)</h1>
+
+<div class="diagram">
+Level 5: Enterprise Network   (IT)
+  |
+  |  IDMZ (Industrial DMZ)
+  |
+Level 4: Site Operations
+  |
+Level 3.5: DMZ
+  |
+Level 3: Site Manufacturing Ops
+  |
+Level 2: Area Supervisory (HMI / SCADA)
+  |
+Level 1: Basic Controls (PLCs, DCS)
+  |
+Level 0: Physical Process
+</div>
+
+<h1>6 · Data Boundary (DLP + CASB)</h1>
+
+<ul>
+  <li>DLP on egress (email, USB, web upload)</li>
+  <li>CASB for SaaS visibility</li>
+  <li>Tokenisation / masking of card + PII</li>
+  <li>Encryption at rest (KMS) + in transit (TLS/PQC)</li>
+</ul>
+
+<h1>7 · SOC Location in the Architecture</h1>
+
+<p>SOC function lives in the logging &amp; governance planes. SOC must have read access to:</p>
+<ul>
+  <li>Identity plane (logs of every login, every grant)</li>
+  <li>Endpoint plane (process, file, registry)</li>
+  <li>Network plane (NetFlow, DNS, proxy, firewall)</li>
+  <li>Cloud plane (CloudTrail, Azure activity)</li>
+  <li>SaaS plane (M365 audit, GitHub audit)</li>
+</ul>
+
+<h1>8 · SOC's Tool Architecture</h1>
+
+<div class="diagram">
+┌─────────────┐  ┌─────────────┐  ┌─────────────┐
+│  SIEM       │  │   SOAR      │  │  EDR/XDR    │
+│ (orchestr.) │━━│(automation) │━━│  (signals)  │
+└──────┬──────┘  └──────┬──────┘  └──────┬──────┘
+       │                │                │
+       └────────────────┼────────────────┘
+                        ▼
+                ┌──────────────┐
+                │  ITSM (Jira) │
+                └──────┬───────┘
+                       ▼
+                ┌──────────────┐
+                │ CTI / TIP    │
+                │(MISP/OpenCTI)│
+                └──────────────┘
+</div>
+
+<h1>9 · Detection-to-Response Architecture</h1>
+<ol>
+  <li>Source event -> SIEM ingest.</li>
+  <li>Rules engine + ML scoring.</li>
+  <li>Alert queue + severity tag.</li>
+  <li>Analyst triage (SOP or SOAR).</li>
+  <li>SOAR enrichment + notify.</li>
+  <li>Contain (manual or automated).</li>
+  <li>Forensic disk/VM image.</li>
+  <li>After-action report.</li>
+  <li>Detection rule update.</li>
+</ol>
+
+<h1>10 · Logging Hierarchy (RFC 5424 Syslog)</h1>
+<ul>
+  <li>0 Emergency</li>
+  <li>1 Alert</li>
+  <li>2 Critical</li>
+  <li>3 Error</li>
+  <li>4 Warning</li>
+  <li>5 Notice</li>
+  <li>6 Info</li>
+  <li>7 Debug</li>
+</ul>
+
+<h1>11 · Identity Telemetry Pipeline</h1>
+<div class="diagram">
+IdP (Okta/Entra) 
+  └─ Events ──> Webhook ──> Lambda ──> SIEM
+                                            │
+                                            └─> SOAR for auto-action
+                                                  │
+                                                  └─> EDR for context
+</div>
+
+<h1>12 · Network Telemetry (NDR)</h1>
+<ul>
+  <li>East-West traffic (intra-VPC, lateral).</li>
+  <li>Encrypted-traffic analytics.</li>
+  <li>DNS monitoring: query, response, NXDOMAIN ratio.</li>
+  <li>Proxy logs: user, URL, user-agent.</li>
+  <li>VPN logs: connections, duration, geo.</li>
+</ul>
+
+<h1>13 · Cloud Telemetry</h1>
+<ul>
+  <li>CloudTrail (every AWS API call).</li>
+  <li>CloudWatch / Azure Monitor / GCP Cloud Logging metrics + audit.</li>
+  <li>S3 / Blob access logs.</li>
+  <li>GuardDuty / Defender for Cloud findings.</li>
+  <li>Workload identity (IRSA, managed identity abuse).</li>
+</ul>
+
+<h1>14 · Endpoint Telemetry</h1>
+<ul>
+  <li>EDR signals (process/file/registry/net).</li>
+  <li>Sysmon Event 1 (process creation), 10 (process access), 11 (file create), 13 (registry), 19 (WMI).</li>
+  <li>PowerShell logs (script block, module).</li>
+  <li>Windows Security log (4624, 4625, 4688, 4698, 4720, 4724).</li>
+</ul>
+
+<h1>15 · Architecture Anti-Patterns</h1>
+<ol>
+  <li><strong>Logging only at perimeter</strong>: insider/host-level events invisible.</li>
+  <li><strong>No identity layer telemetry</strong>: SaaS sprawl unmanaged.</li>
+  <li><strong>Single SIEM as panacea</strong>: layered detection needed.</li>
+  <li><strong>Disabled PowerShell logging</strong>: blind to most attacks.</li>
+  <li><strong>No DNS visibility</strong>: C2 invisible.</li>
+  <li><strong>Cloud audit disabled</strong>: attacker erases tracks.</li>
+  <li><strong>Audit log on endpoint</strong>: easy tamper.</li>
+  <li><strong>Lack of centralised storage</strong>: tamper and lose.</li>
+  <li><strong>Lack of immutable backup</strong>: ransomware destroys audit.</li>
+  <li><strong>Single-factor admin</strong>: always breached.</li>
+</ol>
+
+<h1>16 · Modern Detection Architecture</h1>
+
+<div class="diagram">
+Hypothesis
+   │
+   ▼
+Data + Detection Rule ──> SIEM correlation ──> UEBA model
+   │                                              │
+   │                                              ▼
+   └───> EDR signals ─────────────────> ML/AI scoring
+                                              │
+                                              ▼
+                                         Alert queue
+                                              │
+                                              ▼
+                                       Analyst / SOAR
+</div>
+
+<h1>17 · SOC + IT + SecOps + DevSecOps Cohesion</h1>
+<ul>
+  <li>SOC and IT: see identity and device telemetry.</li>
+  <li>SOC and SecOps: share playbooks.</li>
+  <li>SOC and DevSecOps: share SBOM and CI telescoping.</li>
+  <li>SOC and GRC: feed metrics; receive control map.</li>
+</ul>
+
+<h1>18 · Identity Provider as Defensive Moat</h1>
+
+<p>Strong identity control is the strongest 5-line defensive investment a SOC can recommend:</p>
+<ul>
+  <li>Phishing-resistant MFA (FIDO2/Windows Hello).</li>
+  <li>Conditional access based on device + risk.</li>
+  <li>Risk-based step-up auth on sensitive actions.</li>
+  <li>Just-in-time elevation, no standing admin.</li>
+  <li>Audit every admin action; alert on impossible travel.</li>
+</ul>
+
+<h1>19 · Cloud Security Architecture (4-Layer)</h1>
+<ol>
+  <li>Identity &amp; Access (IAM, IdP, MFA).</li>
+  <li>Network (VPC, segmentation, WAF, GuardDuty).</li>
+  <li>Data (KMS, DLP, bucket policies).</li>
+  <li>Workload (EC2 hardening, Lambda perms, K8s RBAC).</li>
+</ol>
+
+<h1>20 · OT Security Architecture (IEC 62443)</h1>
+<ul>
+  <li>Zone &amp; conduit modelling.</li>
+  <li>SL 1-4 target security levels.</li>
+  <li>Continuous monitoring + safe fall-back.</li>
+  <li>Vendor-specific patching schedule.</li>
+</ul>
+
+<h1>21 · Bringing It Together</h1>
+
+<p>A good SOC architect role includes:</p>
+<ul>
+  <li>Negotiate telemetry contracts with IT and product teams.</li>
+  <li>Drive zero-trust adoption via SecOps.</li>
+  <li>Manage the SIEM ingestion budget and tier policy.</li>
+  <li>Design the SOAR integration topology.</li>
+  <li>Run tab-on emerging security primitives from vendor roadmaps.</li>
+</ul>
+
+<div class="box success">
+<h3 style="margin-top:0">🎓 Final Thought</h3>
+<p>Architecture without operational discipline is a slide deck. SOC Manager's job is to
+make architecture observable, repeatable, and self-improving.</p>
+</div>
+
+</main>
+
+<nav class="next-prev">
+<a href="SOC-Tool-Buyers-Guide.html" class="prev">⬅ Buyers Guide</a>
+<a href="SOC-Manager-Workbook.html" class="next">Manager Workbook</a>
+</nav>
+
+</body>
+</html>
